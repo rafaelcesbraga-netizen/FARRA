@@ -42,7 +42,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (diff < 3600) return `${Math.floor(diff / 60)} min`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} h`;
   if (diff < 86400 * 7) return `${Math.floor(diff / 86400)} d`;
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" });
 }
 
 /** Para onde a notificação leva quando tocada. */

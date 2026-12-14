@@ -186,7 +186,7 @@ function UserSearch({ groupId }: { groupId: string }) {
           id="user-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="@usuario"
+          placeholder="Buscar pelo @ do amigo"
           autoCapitalize="none"
           className="h-12 w-full rounded-2xl border border-line bg-bg-2 pl-9 pr-4 outline-none focus:border-pink"
         />

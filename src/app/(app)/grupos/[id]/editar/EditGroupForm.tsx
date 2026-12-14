@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/useConfirm";
 import { CropPicker } from "@/components/app/CropPicker";
 import { GroupAvatar } from "@/components/groups/GroupAvatar";
 import { GroupFields, type GroupFormValues } from "@/components/groups/GroupFields";
@@ -24,6 +25,7 @@ export function EditGroupForm({ group }: { group: Group }) {
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [confirm, confirmUi] = useConfirm();
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +56,11 @@ export function EditGroupForm({ group }: { group: Group }) {
 
   async function toggleArchive() {
     const archive = !group.archived_at;
-    if (archive && !confirm("Arquivar o grupo? Ninguém poderá criar farras nem convites até você desarquivar.")) return;
+    if (
+      archive &&
+      !(await confirm({ title: "Arquivar o grupo?", text: "Ninguém poderá criar farras nem convites até você desarquivar. O histórico continua guardado.", confirmLabel: "Arquivar", danger: true }))
+    )
+      return;
     setArchiving(true);
     const { error } = await supabase.from("groups").update({ archived_at: archive ? new Date().toISOString() : null }).eq("id", group.id);
     setArchiving(false);
@@ -68,6 +74,7 @@ export function EditGroupForm({ group }: { group: Group }) {
 
   return (
     <form onSubmit={save} className="flex flex-col gap-5 px-4 pb-10" noValidate>
+      {confirmUi}
       {msg ? <FormMessage kind={msg.kind}>{msg.text}</FormMessage> : null}
       <section className="overflow-hidden rounded-[var(--radius-card)] bg-card">
         <div className="h-28 bg-bg-2">

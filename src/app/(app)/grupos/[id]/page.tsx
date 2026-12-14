@@ -143,7 +143,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{e.name}</span>
                     <span className="block text-xs text-muted">
-                      {eventTypeLabel(e.event_type)} · {new Date(e.starts_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })} ·{" "}
+                      {eventTypeLabel(e.event_type)} · {new Date(e.starts_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" })} ·{" "}
                       {e.event_participants?.[0]?.count ?? 0} pessoas
                     </span>
                   </span>

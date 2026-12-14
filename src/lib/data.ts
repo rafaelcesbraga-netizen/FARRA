@@ -58,3 +58,10 @@ export async function getOrigin() {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
+
+/** Preferências que mudam o app inteiro (ex.: reduzir animações). */
+export const getPrefs = cache(async () => {
+  const { supabase, userId } = await getMe();
+  const { data } = await supabase.from("user_preferences").select("haptics, reduce_motion").eq("user_id", userId).maybeSingle<{ haptics: boolean; reduce_motion: boolean }>();
+  return { haptics: data?.haptics ?? true, reduceMotion: data?.reduce_motion ?? false };
+});

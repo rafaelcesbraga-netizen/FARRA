@@ -1,7 +1,7 @@
 "use client";
 
 import { House, Plus, Trophy, User, Users } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
@@ -39,7 +39,7 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
                 className={`flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium transition ${active ? "text-pink" : "text-muted hover:text-text"}`}
               >
-                <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} />
+                <NavIcon Icon={Icon} active={active} />
                 {label}
               </Link>
             </li>
@@ -48,4 +48,10 @@ export function BottomNav() {
       </ul>
     </nav>
   );
+}
+
+/** Ícone do menu: dá um "pulinho" assim que é tocado, enquanto a tela carrega. */
+function NavIcon({ Icon, active }: { Icon: typeof House; active: boolean }) {
+  const { pending } = useLinkStatus();
+  return <Icon className={`size-6 transition-transform duration-200 ${pending ? "scale-90 text-pink opacity-70" : ""}`} strokeWidth={active || pending ? 2.4 : 1.8} />;
 }

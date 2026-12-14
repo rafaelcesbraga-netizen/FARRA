@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/useConfirm";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { friendlyError } from "@/lib/errors";
@@ -46,6 +47,7 @@ export function FarraLive(props: {
   const [activities, setActivities] = useState(props.initialActivities);
   const [ranking, setRanking] = useState(props.initialRanking);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [confirm, confirmUi] = useConfirm();
   const [pendingOffline, setPendingOffline] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
@@ -226,7 +228,7 @@ export function FarraLive(props: {
   }
 
   async function endFarra() {
-    if (!confirm("Encerrar a farra? Depois disso ninguém registra mais nada nela.")) return;
+    if (!(await confirm({ title: "Encerrar a farra?", text: "Depois disso ninguém registra mais nada nela. O ranking final fica guardado.", confirmLabel: "Encerrar farra", danger: true }))) return;
     const { error } = await supabase.from("events").update({ status: "ended" }).eq("id", event.id);
     if (error) return showToast({ text: friendlyError(error), tone: "error" });
     buzz();
@@ -242,6 +244,7 @@ export function FarraLive(props: {
 
   return (
     <main className="pb-6">
+      {confirmUi}
       {/* ---------- topo ---------- */}
       <header className="sticky top-0 z-30 border-b border-white/5 bg-bg/85 px-4 pb-3 pt-2 backdrop-blur-lg">
         <div className="flex items-center gap-2">
@@ -459,7 +462,7 @@ export function FarraLive(props: {
               const undoable = active && !["cancelled", "rejected"].includes(a.status);
               return (
                 <li key={a.id} className={`flex items-center gap-3 px-4 py-3 ${a.status === "cancelled" || a.status === "rejected" ? "opacity-45" : ""}`}>
-                  <time className="w-11 text-xs tabular-nums text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="w-11 text-xs tabular-nums text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</time>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{r?.label ?? "Atividade"}</span>
                     {a.status !== "valid" ? <span className="block text-xs text-muted">{ACTIVITY_STATUS_LABEL[a.status]}</span> : null}
@@ -492,7 +495,7 @@ export function FarraLive(props: {
                     <span className="font-semibold">{p?.first_name || p?.username || "Alguém"}</span> <span className="text-muted">· {r?.label}</span>
                     {a.status === "pending" ? <span className="text-muted"> (aguardando)</span> : null}
                   </span>
-                  <time className="text-xs text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time>
+                  <time className="text-xs text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</time>
                 </li>
               );
             })}

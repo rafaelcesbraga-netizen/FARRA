@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/useConfirm";
 import { Avatar } from "@/components/ui/Avatar";
 import { friendlyError } from "@/lib/errors";
 import { timeAgo } from "@/lib/notifications";
@@ -259,6 +260,7 @@ function PhotoDetail(props: {
   const mine = photo.uploader_id === me;
   const [caption, setCaption] = useState(photo.caption ?? "");
   const [text, setText] = useState("");
+  const [confirm, confirmUi] = useConfirm("z-[100002]");
   const [busy, setBusy] = useState(false);
   const name = (p?: MiniProfile) => (p ? p.first_name || p.username : "Alguém");
 
@@ -274,7 +276,7 @@ function PhotoDetail(props: {
   }
 
   async function remove() {
-    if (!confirm("Apagar esta foto do álbum?")) return;
+    if (!(await confirm({ title: "Apagar esta foto?", text: "Ela sai do álbum para todo mundo.", confirmLabel: "Apagar foto", danger: true }))) return;
     const { error } = await supabase.from("photos").delete().eq("id", photo.id);
     if (error) return props.onError(error);
     if (mine) await supabase.storage.from(BUCKET).remove([photo.storage_path]);
@@ -283,6 +285,7 @@ function PhotoDetail(props: {
 
   return (
     <Sheet title="Foto" onClose={props.onClose} z="z-[100001]">
+      {confirmUi}
       <div className="flex items-center gap-3">
         <Avatar path={props.uploader?.avatar_path} name={name(props.uploader)} size={32} />
         <p className="flex-1 text-sm">
@@ -300,7 +303,7 @@ function PhotoDetail(props: {
             onChange={(e) => setCaption(e.target.value)}
             maxLength={280}
             placeholder="Escreva uma legenda"
-            className="h-11 min-w-0 flex-1 rounded-2xl border border-line bg-card px-3 text-sm outline-none focus:border-pink"
+            className="h-11 min-w-0 flex-1 rounded-2xl border border-line bg-card px-3 text-base outline-none focus:border-pink"
           />
           <button
             type="button"
@@ -342,7 +345,7 @@ function PhotoDetail(props: {
             onChange={(e) => setText(e.target.value)}
             maxLength={500}
             placeholder="Comentar…"
-            className="h-11 min-w-0 flex-1 rounded-2xl border border-line bg-card px-3 text-sm outline-none focus:border-pink"
+            className="h-11 min-w-0 flex-1 rounded-2xl border border-line bg-card px-3 text-base outline-none focus:border-pink"
           />
           <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-pink px-4 text-sm font-semibold text-bg disabled:opacity-40">
             Enviar
