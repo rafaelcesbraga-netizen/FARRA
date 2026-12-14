@@ -8,5 +8,6 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/entrar?erro=perfil", request.url), { status: 303 });
+  const motivo = request.nextUrl.searchParams.get("motivo") === "acesso" ? "acesso" : "perfil";
+  return NextResponse.redirect(new URL(`/entrar?erro=${motivo}`, request.url), { status: 303 });
 }

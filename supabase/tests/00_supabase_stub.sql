@@ -15,6 +15,4 @@ create or replace function storage.foldername(name text) returns text[] language
   $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'),1)-1] $$;
 alter table storage.objects enable row level security;
 grant usage on schema public, auth, storage to authenticated, anon;
-grant select, insert, update, delete on all tables in schema public to authenticated;
-alter default privileges in schema public grant select, insert, update, delete on tables to authenticated, anon;
 grant execute on function auth.uid() to authenticated;

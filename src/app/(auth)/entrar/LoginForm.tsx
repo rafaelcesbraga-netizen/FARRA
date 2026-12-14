@@ -17,6 +17,7 @@ function safeNext(v: string | null) {
 const ERROS: Record<string, string> = {
   link: "Esse link abriu num navegador diferente do cadastro. Se era a confirmação do e-mail, ela normalmente já foi feita: entre abaixo com seu e-mail e senha.",
   perfil: "Seu login funcionou, mas o seu perfil não foi encontrado no banco do FARRA. Rode o arquivo supabase/corrigir_perfis.sql no Supabase e entre de novo.",
+  acesso: "Seu login funcionou, mas o banco do FARRA ainda não liberou o acesso às tabelas. Rode o arquivo supabase/liberar_acesso.sql no Supabase e entre de novo.",
 };
 
 export function LoginForm() {

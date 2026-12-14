@@ -11,9 +11,13 @@ export const getMe = cache(async () => {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) redirect("/entrar");
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).single<Profile>();
-  // Login válido sem perfil: mandar para /entrar criaria um loop (o proxy devolve para /inicio)
-  if (!profile) redirect("/auth/sem-perfil");
+  const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", userId).single<Profile>();
+  // Login válido sem perfil: mandar para /entrar criaria um loop (o proxy devolve para /inicio).
+  // 42501 = o banco negou acesso à tabela (falta rodar supabase/liberar_acesso.sql).
+  if (!profile) {
+    if (error) console.error("FARRA getMe: erro ao ler perfil", error.code, error.message);
+    redirect(`/auth/sem-perfil?motivo=${error?.code === "42501" ? "acesso" : "perfil"}`);
+  }
   return { supabase, userId, email: (data.claims.email as string | undefined) ?? "", profile };
 });
 

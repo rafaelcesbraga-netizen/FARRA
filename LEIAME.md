@@ -61,6 +61,9 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > **Já rodou o `instalar_tudo.sql` antes?** Não rode de novo (vai dar erro de "already exists").
 > Rode só as migrações novas da pasta `supabase/migrations/`, na ordem. Etapa 2 trouxe a
 > `..._05_group_ownership.sql`; etapa 3 trouxe a `..._06_event_help.sql` e a `..._07_ranking_by_event_date.sql`.
+> Se o login entra e volta com aviso de acesso, rode `supabase/liberar_acesso.sql` (projetos novos do Supabase
+> não liberam as tabelas sozinhos). Se avisar que o perfil não existe, rode `supabase/corrigir_perfis.sql`.
+> Os dois podem ser rodados quantas vezes quiser.
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.
