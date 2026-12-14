@@ -86,6 +86,7 @@ export type FarraEvent = {
   location: string | null;
   starts_at: string;
   ended_at: string | null;
+  ends_at: string | null;
   status: "active" | "ended";
   score_multiplier: number;
   created_at: string;

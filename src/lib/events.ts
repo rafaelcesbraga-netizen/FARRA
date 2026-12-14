@@ -69,3 +69,21 @@ export function periodStart(period: string, now = new Date()): string | null {
   }
   return null;
 }
+
+/** "23:30" no horário de Brasília */
+export function clockLabel(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+}
+
+/** Quanto falta até o fim: "faltam 2h10", "faltam 5 min" ou null se já passou */
+export function remainingLabel(endIso: string, now = Date.now()) {
+  const mins = Math.ceil((new Date(endIso).getTime() - now) / 60000);
+  if (mins <= 0) return null;
+  if (mins < 60) return `faltam ${mins} min`;
+  return `faltam ${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, "0")}`;
+}
+
+/** A farra ainda está "ao vivo" no banco mas já passou do horário de término? */
+export function passedEndTime(ev: { status: string; ends_at: string | null }, now = Date.now()) {
+  return ev.status === "active" && Boolean(ev.ends_at) && new Date(ev.ends_at!).getTime() <= now;
+}

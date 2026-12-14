@@ -60,3 +60,26 @@ describe("períodos do ranking (Brasília)", () => {
     expect(periodStart("geral", now)).toBeNull();
   });
 });
+
+import { endTimeError } from "../src/lib/validation";
+import { remainingLabel } from "../src/lib/events";
+
+describe("horário de término", () => {
+  const now = Date.UTC(2026, 11, 14, 23, 0);
+  const h = 3600000;
+  it("aceita fim no futuro dentro de 24h", () => {
+    expect(endTimeError(now - h, now + 4 * h, now)).toBeNull();
+  });
+  it("recusa fim no passado ou muito em cima", () => {
+    expect(endTimeError(now - h, now - h / 2, now)).toMatch(/10 minutos/);
+    expect(endTimeError(now, now + 5 * 60000, now)).toMatch(/10 minutos/);
+  });
+  it("recusa mais de 24 horas", () => {
+    expect(endTimeError(now, now + 25 * h, now)).toMatch(/24 horas/);
+  });
+  it("mostra quanto falta", () => {
+    expect(remainingLabel(new Date(now + 130 * 60000).toISOString(), now)).toBe("faltam 2h10");
+    expect(remainingLabel(new Date(now + 5 * 60000).toISOString(), now)).toBe("faltam 5 min");
+    expect(remainingLabel(new Date(now - 1).toISOString(), now)).toBeNull();
+  });
+});

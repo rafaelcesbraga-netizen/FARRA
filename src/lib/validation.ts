@@ -101,9 +101,23 @@ export const eventSchema = z.object({
     .min(1, "Informe quando começou")
     .refine((v) => !Number.isNaN(new Date(v).getTime()), "Data inválida")
     .refine((v) => new Date(v).getTime() <= Date.now() + 5 * 60000, "A farra não pode começar no futuro"),
+  endsAt: z.string().min(1, "Diga que horas a farra acaba"),
   location: z.string().trim().max(120),
   description: z.string().trim().max(1000),
+}).superRefine((v, ctx) => {
+  const msg = endTimeError(new Date(v.startsAt).getTime(), new Date(v.endsAt).getTime());
+  if (msg && v.endsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: msg });
 });
+
+export const MAX_EVENT_HOURS = 24;
+
+/** Confere o horário de término. Devolve a mensagem de erro, ou null se estiver tudo certo. */
+export function endTimeError(startMs: number, endMs: number, now = Date.now()) {
+  if (Number.isNaN(endMs)) return "Horário inválido";
+  if (endMs <= now + 10 * 60000) return "O fim precisa ser pelo menos 10 minutos depois de agora";
+  if (!Number.isNaN(startMs) && endMs > startMs + MAX_EVENT_HOURS * 3600000) return `A farra pode durar no máximo ${MAX_EVENT_HOURS} horas`;
+  return null;
+}
 
 export const customActivitySchema = z.object({
   label: z.string().trim().min(1, "Dê um nome").max(40, "Máximo de 40 caracteres"),

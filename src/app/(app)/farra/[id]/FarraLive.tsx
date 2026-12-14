@@ -3,7 +3,8 @@
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { friendlyError } from "@/lib/errors";
-import { ACTIVITY_STATUS_LABEL, durationLabel, eventTypeLabel, fmtPoints } from "@/lib/events";
+import { ACTIVITY_STATUS_LABEL, clockLabel, durationLabel, eventTypeLabel, fmtPoints, remainingLabel, toLocalInput } from "@/lib/events";
+import { endTimeError } from "@/lib/validation";
 import { enqueue, flushQueue, isNetworkError, readQueue } from "@/lib/offlineQueue";
 import { createClient } from "@/lib/supabase/client";
 import type { Activity, EventRule, FarraEvent, MiniProfile, RankingRow } from "@/lib/types";
@@ -52,7 +53,11 @@ export function FarraLive(props: {
   const [rankRef] = useAutoAnimate<HTMLOListElement>({ duration: props.reduceMotion ? 0 : 350 });
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const active = event.status === "active";
+  const endMs = event.ends_at ? new Date(event.ends_at).getTime() : null;
+  // passou do horário de término: a tela já trata como encerrada, mesmo antes do banco marcar
+  const active = event.status === "active" && (endMs === null || endMs > now);
+  const [editEnd, setEditEnd] = useState<string | null>(null);
+  const [endError, setEndError] = useState("");
   const isParticipant = participants.some((p) => p.id === me);
   const ruleById = useMemo(() => new Map(rules.map((r) => [r.id, r])), [rules]);
   const personById = useMemo(() => new Map(participants.map((p) => [p.id, p])), [participants]);
@@ -108,6 +113,36 @@ export function FarraLive(props: {
       supabase.removeChannel(channel);
     };
   }, [supabase, event.id, refresh]);
+
+  // encerra sozinha no horário marcado
+  useEffect(() => {
+    if (event.status !== "active" || endMs === null) return;
+    const close = async () => {
+      setNow(Date.now());
+      await supabase.rpc("close_expired_events");
+      refresh();
+    };
+    const wait = endMs - Date.now();
+    if (wait <= 0) {
+      close();
+      return;
+    }
+    const t = setTimeout(close, Math.min(wait + 1000, 2 ** 31 - 1));
+    return () => clearTimeout(t);
+  }, [supabase, event.status, endMs, refresh]);
+
+  async function saveEnd() {
+    if (!editEnd) return;
+    const ms = new Date(editEnd).getTime();
+    const msg = endTimeError(new Date(event.starts_at).getTime(), ms);
+    if (msg) return setEndError(msg);
+    const { error } = await supabase.from("events").update({ ends_at: new Date(ms).toISOString() }).eq("id", event.id);
+    if (error) return setEndError(friendlyError(error));
+    setEditEnd(null);
+    setEndError("");
+    showToast({ text: `Agora a farra acaba às ${clockLabel(new Date(ms).toISOString())}`, tone: "neutral" });
+    refresh();
+  }
 
   // ---------- fila offline ----------
   const flush = useCallback(async () => {
@@ -228,12 +263,66 @@ export function FarraLive(props: {
           )}
         </div>
         <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-          <Mini icon={<Clock className="size-3.5" />} label="Duração" value={durationLabel(event.starts_at, event.ended_at, now)} />
+          <Mini icon={<Clock className="size-3.5" />} label="Duração" value={durationLabel(event.starts_at, event.ended_at ?? (active ? null : event.ends_at), now)} />
           <Mini icon={<Users className="size-3.5" />} label="Galera" value={String(participants.length)} />
           <Mini label="Seus pontos" value={myRow ? fmtPoints(Number(myRow.points)) : "—"} accent />
           <Mini label="Posição" value={myRow ? `${myRow.rank_position}º` : "—"} />
         </div>
       </header>
+
+      {active ? (
+        <div className="mx-4 mt-3 rounded-2xl bg-card px-4 py-3 text-sm">
+          {editEnd === null ? (
+            <div className="flex items-center gap-2">
+              <Clock className="size-4 text-pink" />
+              <span className="flex-1 text-muted">
+                {event.ends_at ? (
+                  <>
+                    Acaba às <span className="font-semibold text-text">{clockLabel(event.ends_at)}</span>
+                    {remainingLabel(event.ends_at, now) ? ` · ${remainingLabel(event.ends_at, now)}` : ""}
+                  </>
+                ) : (
+                  "Sem horário de término"
+                )}
+              </span>
+              {canManage ? (
+                <button
+                  type="button"
+                  className="font-semibold text-pink"
+                  onClick={() => {
+                    setEndError("");
+                    setEditEnd(event.ends_at ? toLocalInput(new Date(event.ends_at)) : toLocalInput(new Date(Date.now() + 3 * 3600000)));
+                  }}
+                >
+                  {event.ends_at ? "Mudar" : "Definir"}
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="text-muted" htmlFor="ends-at">
+                Novo horário de término
+              </label>
+              <input
+                id="ends-at"
+                type="datetime-local"
+                value={editEnd}
+                onChange={(e) => setEditEnd(e.target.value)}
+                className="min-h-[44px] rounded-xl border border-line bg-bg-2 px-3 text-base outline-none focus:border-pink"
+              />
+              {endError ? <p className="text-xs text-minus">{endError}</p> : null}
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={saveEnd}>
+                  Salvar
+                </Button>
+                <Button variant="ghost" className="flex-1" onClick={() => setEditEnd(null)}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {pendingOffline ? (
         <div className="mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-sm text-muted">

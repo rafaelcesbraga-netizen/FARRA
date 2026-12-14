@@ -14,6 +14,9 @@ function fmtPoints(n: number) {
 }
 
 export default async function Home() {
+  // encerra farras que passaram do horário antes de mostrar "farra ao vivo"
+  const { supabase } = await getMe();
+  await supabase.rpc("close_expired_events");
   const [{ profile }, stats, unread, groupsCount] = await Promise.all([getMe(), getHomeStats(), getUnreadCount(), getMyGroupsCount()]);
   const name = displayName(profile);
 

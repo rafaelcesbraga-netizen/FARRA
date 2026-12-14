@@ -1,4 +1,5 @@
 import { getMe } from "@/lib/data";
+import { passedEndTime } from "@/lib/events";
 import { isAdminRole } from "@/lib/groups";
 import type { Activity, EventRule, FarraEvent, MemberRole, MiniProfile, RankingRow } from "@/lib/types";
 import type { Metadata } from "next";
@@ -12,8 +13,14 @@ export default async function FarraPage({ params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, userId, profile } = await getMe();
 
-  const { data: event } = await supabase.from("events").select("*").eq("id", id).maybeSingle<FarraEvent>();
+  let { data: event } = await supabase.from("events").select("*").eq("id", id).maybeSingle<FarraEvent>();
   if (!event) notFound();
+  // passou do horário de término: encerra agora (caso o relógio do banco ainda não tenha rodado)
+  if (passedEndTime(event)) {
+    await supabase.rpc("close_expired_events");
+    ({ data: event } = await supabase.from("events").select("*").eq("id", id).maybeSingle<FarraEvent>());
+    if (!event) notFound();
+  }
 
   const [{ data: group }, { data: me }, { data: rules }, { data: parts }, { data: acts }, { data: ranking }, { data: prefs }] = await Promise.all([
     supabase.from("groups").select("id, name").eq("id", event.group_id).single<{ id: string; name: string }>(),

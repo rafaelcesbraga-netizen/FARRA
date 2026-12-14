@@ -14,6 +14,8 @@ import { useMemo, useState } from "react";
 
 export type GroupOption = { id: string; name: string; members: MiniProfile[] };
 
+const QUICK_HOURS = [2, 4, 6, 8];
+
 export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption[]; me: string; initialGroup: string }) {
   const router = useRouter();
   const [groupId, setGroupId] = useState(initialGroup);
@@ -21,6 +23,7 @@ export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption
   const [eventType, setEventType] = useState("festa");
   const [loadedAt] = useState(() => Date.now());
   const [startsAt, setStartsAt] = useState(() => toLocalInput(new Date()));
+  const [endsAt, setEndsAt] = useState("");
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -36,7 +39,7 @@ export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const parsed = eventSchema.safeParse({ groupId, name, eventType, startsAt, location, description });
+    const parsed = eventSchema.safeParse({ groupId, name, eventType, startsAt, endsAt, location, description });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setLoading(true);
     const supabase = createClient();
@@ -48,11 +51,14 @@ export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption
       name: d.name,
       event_type: d.eventType,
       starts_at: new Date(d.startsAt).toISOString(),
+      ends_at: new Date(d.endsAt).toISOString(),
       location: d.location || null,
       description: d.description || null,
     });
     if (error) {
       setLoading(false);
+      if (error.message?.includes("ends_at"))
+        return setError("O banco ainda não tem o horário de término. Rode o arquivo supabase/atualizar_horario_fim.sql no Supabase e tente de novo.");
       return setError(friendlyError(error));
     }
     if (pickedIds.length) {
@@ -121,6 +127,30 @@ export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption
         error={errors.startsAt}
         hint={isPast ? "Registrando uma farra que já aconteceu. Lembre de encerrar depois de lançar tudo." : "Pode mudar para registrar uma farra que já passou."}
       />
+      <div>
+        <Field
+          label="Acaba às"
+          name="endsAt"
+          type="datetime-local"
+          value={endsAt}
+          min={toLocalInput(new Date(loadedAt + 10 * 60000))}
+          onChange={(e) => setEndsAt(e.target.value)}
+          error={errors.endsAt}
+          hint="Nesse horário a farra encerra sozinha e ninguém registra mais nada."
+        />
+        <div className="mt-2 flex flex-wrap gap-2">
+          {QUICK_HOURS.map((h) => (
+            <button
+              key={h}
+              type="button"
+              onClick={() => setEndsAt(toLocalInput(new Date(Math.max(Date.now(), new Date(startsAt).getTime() || 0) + h * 3600000)))}
+              className="rounded-full border border-line px-3 py-1.5 text-sm text-muted transition hover:border-pink hover:text-pink"
+            >
+              +{h}h
+            </button>
+          ))}
+        </div>
+      </div>
       <Field label="Local (opcional)" name="location" maxLength={120} placeholder="Ex.: casa do Bruno" value={location} onChange={(e) => setLocation(e.target.value)} />
 
       {others.length ? (
