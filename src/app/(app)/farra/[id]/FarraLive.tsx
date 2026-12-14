@@ -154,6 +154,8 @@ export function FarraLive(props: {
       showToast({ text: `Sem internet: "${rule.label}" fica salvo e envia quando a conexão voltar`, tone: "neutral" });
     };
     if (!navigator.onLine) return queue();
+    // resposta imediata no toque; o resultado real substitui este aviso em seguida
+    showToast({ text: `${rule.label}: registrando…`, tone: "neutral" });
     const { data, error } = await supabase.rpc("log_activity", { p_event_id: event.id, p_activity_key: rule.activity_key, p_client_id: clientId });
     if (error) {
       if (isNetworkError(error)) return queue();
