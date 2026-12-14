@@ -12,7 +12,8 @@ export const getMe = cache(async () => {
   const userId = data?.claims?.sub;
   if (!userId) redirect("/entrar");
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).single<Profile>();
-  if (!profile) redirect("/entrar");
+  // Login válido sem perfil: mandar para /entrar criaria um loop (o proxy devolve para /inicio)
+  if (!profile) redirect("/auth/sem-perfil");
   return { supabase, userId, email: (data.claims.email as string | undefined) ?? "", profile };
 });
 

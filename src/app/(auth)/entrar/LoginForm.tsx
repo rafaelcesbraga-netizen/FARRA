@@ -14,6 +14,11 @@ function safeNext(v: string | null) {
   return v && v.startsWith("/") && !v.startsWith("//") ? v : "/inicio";
 }
 
+const ERROS: Record<string, string> = {
+  link: "Esse link abriu num navegador diferente do cadastro. Se era a confirmação do e-mail, ela normalmente já foi feita: entre abaixo com seu e-mail e senha.",
+  perfil: "Seu login funcionou, mas o seu perfil não foi encontrado no banco do FARRA. Rode o arquivo supabase/corrigir_perfis.sql no Supabase e entre de novo.",
+};
+
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -21,7 +26,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const [error, setError] = useState(params.get("erro") === "link" ? "Esse link abriu num navegador diferente do cadastro. Se era a confirmação do e-mail, ela normalmente já foi feita: entre abaixo com seu e-mail e senha." : "");
+  const [error, setError] = useState(ERROS[params.get("erro") ?? ""] ?? "");
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
