@@ -16,6 +16,8 @@ import { LeaveGroup, MemberMenu } from "./MemberActions";
 
 export const metadata: Metadata = { title: "Grupo" };
 
+type ScoreRule = { activity_key: string; label: string; base_points: number; requires_confirmation?: boolean; is_private?: boolean; sort_order?: number };
+
 const fmt = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(n);
 const PODIUM = ["#FFD700", "#C0C0C0", "#CD7F32"];
 
@@ -26,6 +28,9 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
 
   const { data: group } = await supabase.from("groups").select("*").eq("id", id).maybeSingle<Group>();
   if (!group) notFound();
+  const scoreRules = ((group as unknown as { scoring_rules?: ScoreRule[] }).scoring_rules ?? [])
+    .slice()
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
   const [{ data: membersData }, { data: rankingData }, { data: eventsData }] = await Promise.all([
     supabase
@@ -199,9 +204,28 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
 
       <Section title="Pontuação">
         <p className="text-sm text-muted">
-          Multiplicador {fmt(Number(group.score_multiplier))}x. Chegar em alguém +3, tomar um fora −2, beijar +5, selinho +0,5, momento especial +10
-          (precisa de confirmação de um amigo). Drinks e situações de mal-estar não valem pontos.
+          Multiplicador {fmt(Number(group.score_multiplier))}x. Pontos que cada coisa vale numa farra nova:
         </p>
+        <ul className="mt-2 flex flex-col gap-1 text-sm">
+          {scoreRules
+            .filter((r) => !r.is_private && Number(r.base_points) !== 0)
+            .map((r) => {
+              const pts = Number(r.base_points) * Number(group.score_multiplier);
+              return (
+                <li key={r.activity_key} className="flex justify-between rounded-xl bg-card px-3 py-2">
+                  <span>
+                    {r.label}
+                    {r.requires_confirmation ? <span className="text-muted"> · precisa de um amigo confirmar</span> : null}
+                  </span>
+                  <span className={pts > 0 ? "font-semibold text-plus" : "font-semibold text-minus"}>
+                    {pts > 0 ? "+" : "−"}
+                    {fmt(Math.abs(pts))}
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+        <p className="mt-2 text-xs text-muted">Drinks, shots e passar mal ficam só pra você e não valem pontos.</p>
       </Section>
 
       {myRole ? (

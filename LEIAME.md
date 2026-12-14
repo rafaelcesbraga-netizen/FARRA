@@ -65,6 +65,7 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > não liberam as tabelas sozinhos). Se avisar que o perfil não existe, rode `supabase/corrigir_perfis.sql`.
 > Os dois podem ser rodados quantas vezes quiser.
 > Horário de término da farra (encerra sozinha): rode `supabase/atualizar_horario_fim.sql` (pode repetir).
+> Novas atividades (Dar PT, Final feliz, Fechar a festa, Perder celular/chave/carteira): rode `supabase/atualizar_atividades.sql` (pode repetir).
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.
