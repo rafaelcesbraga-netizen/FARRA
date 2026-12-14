@@ -21,7 +21,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const [error, setError] = useState(params.get("erro") === "link" ? "Link inválido ou expirado. Tente de novo." : "");
+  const [error, setError] = useState(params.get("erro") === "link" ? "Esse link abriu num navegador diferente do cadastro. Se era a confirmação do e-mail, ela normalmente já foi feita: entre abaixo com seu e-mail e senha." : "");
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
