@@ -1,10 +1,11 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/EmptyState";
-import { notificationText, timeAgo } from "@/lib/notifications";
+import { notificationHref, notificationText, timeAgo } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/client";
 import type { Notification } from "@/lib/types";
 import { Bell } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export function NotificationList({ userId, initial }: { userId: string; initial: Notification[] }) {
@@ -42,7 +43,13 @@ export function NotificationList({ userId, initial }: { userId: string; initial:
       {items.map((n) => (
         <li key={n.id} className="flex items-start gap-3 border-b border-line py-4">
           <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-pink"}`} />
-          <p className="flex-1 text-[15px]">{notificationText(n)}</p>
+          {notificationHref(n) ? (
+            <Link href={notificationHref(n)!} className="flex-1 text-[15px] hover:text-pink">
+              {notificationText(n)}
+            </Link>
+          ) : (
+            <p className="flex-1 text-[15px]">{notificationText(n)}</p>
+          )}
           <time className="shrink-0 text-xs text-muted" dateTime={n.created_at}>
             {timeAgo(n.created_at)}
           </time>

@@ -40,3 +40,11 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (diff < 86400 * 7) return `${Math.floor(diff / 86400)} d`;
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
+
+/** Para onde a notificação leva quando tocada. */
+export function notificationHref(n: Pick<Notification, "type" | "payload">): string | null {
+  const p = n.payload ?? {};
+  if (n.type === "invite.received" && typeof p.code === "string") return `/convite/${p.code}`;
+  if (typeof p.group_id === "string" && n.type.startsWith("event")) return `/grupos/${p.group_id}`;
+  return null;
+}

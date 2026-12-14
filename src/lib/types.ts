@@ -30,3 +30,48 @@ export type Notification = {
   read_at: string | null;
   created_at: string;
 };
+
+export type Group = {
+  id: string;
+  name: string;
+  description: string | null;
+  rules_text: string | null;
+  avatar_path: string | null;
+  cover_path: string | null;
+  privacy: "private" | "invite_only";
+  score_multiplier: number;
+  created_by: string | null;
+  archived_at: string | null;
+  created_at: string;
+};
+
+export type MemberRole = "owner" | "admin" | "member";
+
+export type GroupMember = {
+  user_id: string;
+  role: MemberRole;
+  joined_at: string;
+  profile: { id: string; username: string; first_name: string; last_name: string; avatar_path: string | null } | null;
+};
+
+export type GroupInvite = {
+  id: string;
+  code: string;
+  invited_user_id: string | null;
+  expires_at: string;
+  max_uses: number | null;
+  uses: number;
+  revoked_at: string | null;
+  created_at: string;
+};
+
+export type RankingRow = {
+  user_id: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  avatar_path: string | null;
+  points: number;
+  rank_position: number;
+  events_count?: number;
+};

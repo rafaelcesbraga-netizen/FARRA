@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
 /** Rotas que exigem login */
-const PROTECTED = ["/inicio", "/grupos", "/nova-farra", "/ranking", "/perfil", "/configuracoes", "/notificacoes", "/completar-perfil"];
+const PROTECTED = ["/inicio", "/grupos", "/nova-farra", "/ranking", "/perfil", "/configuracoes", "/notificacoes", "/completar-perfil", "/convite"];
 /** Rotas só para quem NÃO está logado */
 const GUEST_ONLY = ["/", "/entrar", "/criar-conta"];
 

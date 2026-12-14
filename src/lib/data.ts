@@ -1,4 +1,5 @@
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -40,4 +41,15 @@ export const getMyGroupsCount = cache(async () => {
 
 export function displayName(p: Pick<Profile, "first_name" | "last_name" | "username">) {
   return [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username;
+}
+
+/** Endereço público do app (para links de convite). */
+export async function getOrigin() {
+  if (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }

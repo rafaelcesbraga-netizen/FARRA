@@ -85,3 +85,9 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+export const groupSchema = z.object({
+  name: z.string().trim().min(2, "Dê um nome com pelo menos 2 letras").max(50, "Máximo de 50 caracteres"),
+  description: z.string().trim().max(500, "Máximo de 500 caracteres"),
+  rulesText: z.string().trim().max(2000, "Máximo de 2000 caracteres"),
+});
