@@ -26,6 +26,10 @@ export function LoginForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!email.includes("@") || email.trim().startsWith("@")) {
+      setError("Use o e-mail do cadastro (ex.: nome@gmail.com), não o seu @ do FARRA.");
+      return;
+    }
     setLoading(true);
     setError("");
     const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password });
@@ -42,7 +46,7 @@ export function LoginForm() {
     <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4" noValidate>
       {params.get("confirmado") ? <FormMessage kind="success">E-mail confirmado! Agora é só entrar.</FormMessage> : null}
       {error ? <FormMessage>{error}</FormMessage> : null}
-      <Field label="E-mail" name="email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Field label="E-mail do cadastro" name="email" type="email" placeholder="nome@gmail.com" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <Field
         label="Senha"
         name="password"
