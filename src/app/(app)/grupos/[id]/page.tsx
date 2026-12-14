@@ -1,6 +1,8 @@
 import { GroupAvatar } from "@/components/groups/GroupAvatar";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ButtonLink } from "@/components/ui/Button";
+import { eventTypeLabel } from "@/lib/events";
 import { displayName, getMe, getOrigin } from "@/lib/data";
 import { isAdminRole, ROLE_LABEL } from "@/lib/groups";
 import { publicImageUrl } from "@/lib/images";
@@ -25,14 +27,21 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   const { data: group } = await supabase.from("groups").select("*").eq("id", id).maybeSingle<Group>();
   if (!group) notFound();
 
-  const [{ data: membersData }, { data: rankingData }] = await Promise.all([
+  const [{ data: membersData }, { data: rankingData }, { data: eventsData }] = await Promise.all([
     supabase
       .from("group_members")
       .select("user_id, role, joined_at, profile:profiles(id, username, first_name, last_name, avatar_path)")
       .eq("group_id", id)
       .order("joined_at"),
     supabase.rpc("group_ranking", { p_group_id: id }),
+    supabase
+      .from("events")
+      .select("id, name, event_type, starts_at, status, event_participants(count)")
+      .eq("group_id", id)
+      .order("starts_at", { ascending: false })
+      .limit(30),
   ]);
+  const events = (eventsData ?? []) as unknown as { id: string; name: string; event_type: string; starts_at: string; status: string; event_participants: { count: number }[] }[];
   const members = (membersData ?? []) as unknown as GroupMember[];
   const ranking = (rankingData ?? []) as RankingRow[];
   const myRole: MemberRole | undefined = members.find((m) => m.user_id === userId)?.role;
@@ -121,9 +130,32 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
       </Section>
 
       <Section title="Farras">
-        <EmptyState icon={<PartyPopper />} title="Nenhuma farra registrada">
-          Criar farras pelo grupo chega na próxima etapa.
-        </EmptyState>
+        {events.length ? (
+          <ul className="flex flex-col gap-1.5">
+            {events.map((e) => (
+              <li key={e.id}>
+                <Link href={`/farra/${e.id}`} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{e.name}</span>
+                    <span className="block text-xs text-muted">
+                      {eventTypeLabel(e.event_type)} · {new Date(e.starts_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })} ·{" "}
+                      {e.event_participants?.[0]?.count ?? 0} pessoas
+                    </span>
+                  </span>
+                  {e.status === "active" ? <span className="rounded-full bg-plus/10 px-2.5 py-1 text-[11px] font-semibold text-plus">AO VIVO</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            icon={<PartyPopper />}
+            title="Nenhuma farra registrada"
+            action={!group.archived_at ? <ButtonLink href={`/nova-farra?grupo=${id}&nova=1`}>Começar a noite</ButtonLink> : undefined}
+          >
+            A primeira história do grupo começa aqui.
+          </EmptyState>
+        )}
       </Section>
 
       {admin && !group.archived_at ? (

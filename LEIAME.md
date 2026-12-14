@@ -5,7 +5,7 @@ Next.js 16 + TypeScript + Tailwind CSS 4 + Supabase (PostgreSQL, Auth, Storage, 
 
 ---
 
-## O que já funciona (etapas 1 e 2)
+## O que já funciona (etapas 1 a 3)
 
 | Parte | Situação |
 |---|---|
@@ -20,7 +20,13 @@ Next.js 16 + TypeScript + Tailwind CSS 4 + Supabase (PostgreSQL, Auth, Storage, 
 | Grupos: criar (foto, capa, descrição, regras), editar, arquivar, ranking do grupo | ✅ pronto |
 | Membros: nomear/remover admins, remover membros, sair, passar a posse | ✅ pronto |
 | Convites: link, código, QR Code, busca por @, prazo de validade, revogar | ✅ pronto |
-| Criar farra, tela da farra ativa, ranking, galeria, retrospectivas, conquistas, PWA completo | 🔜 próximas etapas (as telas dizem "Em construção") |
+| Criar farra (inclusive com data no passado), escolher participantes | ✅ pronto |
+| Tela da farra ao vivo: botões grandes, desfazer, vibração, atividade personalizada | ✅ pronto |
+| Confirmação por amigos (confirmar, recusar, contestar) e ranking ao vivo | ✅ pronto |
+| Registros sem internet ficam na fila e enviam depois, sem duplicar | ✅ pronto |
+| Pedido de ajuda discreto para um amigo, encerrar farra com pódio | ✅ pronto |
+| Ranking geral/mês/semana/ano, por grupo, com pódio | ✅ pronto |
+| Galeria de fotos, retrospectivas/Wrapped, conquistas automáticas, estatísticas, PWA instalável | 🔜 próximas etapas |
 
 Nada é simulado: as telas mostram dados reais do seu banco. Sem banco configurado, o app avisa e não finge funcionar.
 
@@ -44,7 +50,7 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 
 > **Já rodou o `instalar_tudo.sql` antes?** Não rode de novo (vai dar erro de "already exists").
 > Rode só as migrações novas da pasta `supabase/migrations/`, na ordem. Etapa 2 trouxe a
-> `20261214000005_group_ownership.sql`.
+> `..._05_group_ownership.sql`; etapa 3 trouxe a `..._06_event_help.sql` e a `..._07_ranking_by_event_date.sql`.
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.
@@ -95,7 +101,7 @@ Abra http://localhost:3000 no navegador. Pronto! Crie sua conta, confirme o e-ma
 Os testes das regras do banco (pontos, confirmações, permissões entre grupos) ficam em
 `supabase/tests/`. Eles rodam num PostgreSQL de teste (não no Supabase de verdade):
 ```
-psql -d banco_teste -f supabase/tests/00_supabase_stub.sql -f supabase/instalar_tudo.sql -f supabase/tests/01_regras_principais.sql -f supabase/tests/02_grupos.sql
+psql -d banco_teste -f supabase/tests/00_supabase_stub.sql -f supabase/instalar_tudo.sql -f supabase/tests/01_regras_principais.sql -f supabase/tests/02_grupos.sql -f supabase/tests/03_farras.sql
 ```
 
 ---
@@ -127,7 +133,6 @@ supabase/migrations banco de dados (rodar em ordem) — instalar_tudo.sql junta 
 ```
 
 ## Próximas etapas
-4. Criar farra · 5. Tela da farra ativa ·
-6. Confirmações · 7. Rankings ao vivo · 8. Galeria (PhotoSwipe) · 9. Estatísticas e Wrapped ·
+8. Galeria (PhotoSwipe) · 9. Estatísticas e Wrapped ·
 10. Conquistas · 11. Acabamento e animações (AutoAnimate) · 12. PWA instalável e modo offline ·
 13. Testes finais e publicação (Vercel).

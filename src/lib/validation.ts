@@ -91,3 +91,33 @@ export const groupSchema = z.object({
   description: z.string().trim().max(500, "Máximo de 500 caracteres"),
   rulesText: z.string().trim().max(2000, "Máximo de 2000 caracteres"),
 });
+
+export const eventSchema = z.object({
+  groupId: z.string().uuid("Escolha um grupo"),
+  name: z.string().trim().min(2, "Dê um nome para a farra").max(80, "Máximo de 80 caracteres"),
+  eventType: z.string(),
+  startsAt: z
+    .string()
+    .min(1, "Informe quando começou")
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), "Data inválida")
+    .refine((v) => new Date(v).getTime() <= Date.now() + 5 * 60000, "A farra não pode começar no futuro"),
+  location: z.string().trim().max(120),
+  description: z.string().trim().max(1000),
+});
+
+export const customActivitySchema = z.object({
+  label: z.string().trim().min(1, "Dê um nome").max(40, "Máximo de 40 caracteres"),
+  points: z.number().min(-10, "Entre -10 e +10").max(10, "Entre -10 e +10"),
+});
+
+/** Gera a chave interna de uma atividade personalizada a partir do nome. */
+export function activityKeyFrom(label: string) {
+  const base = label
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, 30);
+  return `c_${base || "atividade"}`;
+}

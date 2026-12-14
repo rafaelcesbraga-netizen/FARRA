@@ -57,7 +57,7 @@ export default async function Home() {
           {!stats ? <p className="mt-4 text-xs text-minus">Não foi possível carregar seus números agora.</p> : null}
         </section>
 
-        <ButtonLink href="/nova-farra" className="h-16 text-lg tracking-wide">
+        <ButtonLink href={stats?.active_event_id ? `/farra/${stats.active_event_id}` : "/nova-farra"} className="h-16 text-lg tracking-wide">
           <Sparkles className="size-5" />
           {stats?.active_event_id ? "VOLTAR PARA A FARRA" : "COMEÇAR A NOITE"}
         </ButtonLink>

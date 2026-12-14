@@ -17,6 +17,8 @@ export function notificationText(n: Pick<Notification, "type" | "payload">): str
       return "Seu registro foi contestado";
     case "confirmation.resolved":
       return p.accepted ? "Um admin validou seu registro" : "Um admin recusou seu registro";
+    case "help.requested":
+      return s("from_name") ? `${s("from_name")} precisa de você agora` : "Um amigo precisa de você agora";
     case "invite.received":
       return s("group_name") ? `Você foi convidado para ${s("group_name")}` : "Você recebeu um convite";
     case "ranking.overtaken":
@@ -45,6 +47,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function notificationHref(n: Pick<Notification, "type" | "payload">): string | null {
   const p = n.payload ?? {};
   if (n.type === "invite.received" && typeof p.code === "string") return `/convite/${p.code}`;
-  if (typeof p.group_id === "string" && n.type.startsWith("event")) return `/grupos/${p.group_id}`;
+  if (typeof p.event_id === "string") return `/farra/${p.event_id}`;
+  if (typeof p.group_id === "string") return `/grupos/${p.group_id}`;
   return null;
 }

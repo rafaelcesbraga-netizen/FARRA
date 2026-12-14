@@ -75,3 +75,44 @@ export type RankingRow = {
   rank_position: number;
   events_count?: number;
 };
+
+export type FarraEvent = {
+  id: string;
+  group_id: string;
+  created_by: string | null;
+  name: string;
+  event_type: string;
+  description: string | null;
+  location: string | null;
+  starts_at: string;
+  ended_at: string | null;
+  status: "active" | "ended";
+  score_multiplier: number;
+  created_at: string;
+};
+
+export type EventRule = {
+  id: string;
+  activity_key: string;
+  label: string;
+  base_points: number;
+  requires_confirmation: boolean;
+  is_private: boolean;
+  adults_only: boolean;
+  is_custom: boolean;
+  sort_order: number;
+};
+
+export type Activity = {
+  id: string;
+  event_id: string;
+  user_id: string;
+  rule_id: string;
+  note: string | null;
+  client_id: string;
+  status: "valid" | "pending" | "confirmed" | "rejected" | "disputed" | "cancelled";
+  is_private: boolean;
+  created_at: string;
+};
+
+export type MiniProfile = { id: string; username: string; first_name: string; last_name: string; avatar_path: string | null };
