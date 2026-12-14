@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmList } from "./ConfirmList";
 import { CustomActivity } from "./CustomActivity";
+import { Gallery } from "./Gallery";
 import { HelpSheet } from "./HelpSheet";
 
 const PODIUM = ["#FFD700", "#C0C0C0", "#CD7F32"];
@@ -346,6 +347,15 @@ export function FarraLive(props: {
         </ol>
         {leader && Number(leader.points) > 0 && leader.user_id === me && active ? <p className="mt-2 text-center text-sm text-gold">Você está liderando a noite 👑</p> : null}
       </section>
+
+      <Gallery
+        eventId={event.id}
+        me={me}
+        canUpload={isParticipant}
+        canModerate={canManage}
+        personById={personById}
+        onToast={(text, error) => showToast({ text, tone: error ? "error" : "neutral" })}
+      />
 
       {/* ---------- minha noite ---------- */}
       {myActivities.length ? (

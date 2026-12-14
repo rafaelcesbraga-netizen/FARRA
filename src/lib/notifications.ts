@@ -25,6 +25,8 @@ export function notificationText(n: Pick<Notification, "type" | "payload">): str
       return "Você foi ultrapassado no ranking";
     case "ranking.leader":
       return "Você assumiu a liderança!";
+    case "photo.removal_requested":
+      return "Alguém pediu para você tirar uma foto do álbum";
     case "photo.new":
       return "Uma nova foto foi publicada";
     case "achievement.unlocked":

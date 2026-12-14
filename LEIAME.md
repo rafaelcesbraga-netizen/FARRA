@@ -5,7 +5,7 @@ Next.js 16 + TypeScript + Tailwind CSS 4 + Supabase (PostgreSQL, Auth, Storage, 
 
 ---
 
-## O que já funciona (etapas 1 a 3)
+## O que já funciona (etapas 1 a 4)
 
 | Parte | Situação |
 |---|---|
@@ -26,13 +26,23 @@ Next.js 16 + TypeScript + Tailwind CSS 4 + Supabase (PostgreSQL, Auth, Storage, 
 | Registros sem internet ficam na fila e enviam depois, sem duplicar | ✅ pronto |
 | Pedido de ajuda discreto para um amigo, encerrar farra com pódio | ✅ pronto |
 | Ranking geral/mês/semana/ano, por grupo, com pódio | ✅ pronto |
-| Galeria de fotos, retrospectivas/Wrapped, conquistas automáticas, estatísticas, PWA instalável | 🔜 próximas etapas |
+| Álbum privado de cada farra: várias fotos, câmera, tela cheia com zoom e gestos (PhotoSwipe), curtidas, comentários, legenda, download autorizado, pedido de remoção | ✅ pronto |
+| Retrospectivas/Wrapped, conquistas automáticas, estatísticas, PWA instalável | 🔜 próximas etapas |
 
 Nada é simulado: as telas mostram dados reais do seu banco. Sem banco configurado, o app avisa e não finge funcionar.
 
 ---
 
-## Como colocar para rodar (passo a passo)
+## Link do app
+
+**https://farra-omega.vercel.app** — publicado pela Vercel a partir do GitHub (`rafaelcesbraga-netizen/FARRA`).
+Cada atualização enviada ao GitHub vai para o ar sozinha em ~2 minutos.
+
+## Atualizações do banco
+Quando uma etapa nova mexer no banco, rode no Supabase (SQL Editor) o arquivo `supabase/atualizar_*.sql`
+indicado. Esses arquivos podem ser rodados mais de uma vez sem problema.
+
+## Como colocar para rodar no computador (opcional)
 
 ### 1. Instale o Node.js
 Baixe a versão **LTS** em https://nodejs.org e instale (próximo, próximo, concluir).
@@ -101,7 +111,7 @@ Abra http://localhost:3000 no navegador. Pronto! Crie sua conta, confirme o e-ma
 Os testes das regras do banco (pontos, confirmações, permissões entre grupos) ficam em
 `supabase/tests/`. Eles rodam num PostgreSQL de teste (não no Supabase de verdade):
 ```
-psql -d banco_teste -f supabase/tests/00_supabase_stub.sql -f supabase/instalar_tudo.sql -f supabase/tests/01_regras_principais.sql -f supabase/tests/02_grupos.sql -f supabase/tests/03_farras.sql
+psql -d banco_teste -f supabase/tests/00_supabase_stub.sql -f supabase/instalar_tudo.sql -f supabase/tests/01_regras_principais.sql -f supabase/tests/02_grupos.sql -f supabase/tests/03_farras.sql -f supabase/tests/04_fotos.sql
 ```
 
 ---
@@ -133,6 +143,6 @@ supabase/migrations banco de dados (rodar em ordem) — instalar_tudo.sql junta 
 ```
 
 ## Próximas etapas
-8. Galeria (PhotoSwipe) · 9. Estatísticas e Wrapped ·
+9. Estatísticas e Wrapped ·
 10. Conquistas · 11. Acabamento e animações (AutoAnimate) · 12. PWA instalável e modo offline ·
 13. Testes finais e publicação (Vercel).

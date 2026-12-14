@@ -24,3 +24,12 @@ describe("convites", () => {
     expect(expiresLabel("2026-12-14T15:00:00Z", now)).toBe("expira em 3 h");
   });
 });
+
+import { fitWithin } from "../src/lib/photoResize";
+describe("redimensionar foto", () => {
+  it("mantém proporção", () => {
+    expect(fitWithin(4000, 3000, 2048)).toEqual({ width: 2048, height: 1536 });
+    expect(fitWithin(1080, 1920, 2048)).toEqual({ width: 1080, height: 1920 });
+    expect(fitWithin(3000, 6000, 2048)).toEqual({ width: 1024, height: 2048 });
+  });
+});

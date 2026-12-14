@@ -116,3 +116,17 @@ export type Activity = {
 };
 
 export type MiniProfile = { id: string; username: string; first_name: string; last_name: string; avatar_path: string | null };
+
+export type Photo = {
+  id: string;
+  event_id: string;
+  uploader_id: string;
+  storage_path: string;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+  allow_download: boolean;
+  removal_requested_by: string[];
+  taken_at: string;
+  created_at: string;
+};
