@@ -1,0 +1,43 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import type { HomeStats, Profile } from "@/lib/types";
+
+/** Usuário logado + perfil. Redireciona para /entrar se não houver sessão. */
+export const getMe = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/entrar");
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).single<Profile>();
+  if (!profile) redirect("/entrar");
+  return { supabase, userId, email: (data.claims.email as string | undefined) ?? "", profile };
+});
+
+export const getHomeStats = cache(async (): Promise<HomeStats | null> => {
+  const { supabase } = await getMe();
+  const { data, error } = await supabase.rpc("my_home_stats");
+  if (error) return null;
+  return data as HomeStats;
+});
+
+export const getUnreadCount = cache(async () => {
+  const { supabase, userId } = await getMe();
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .is("read_at", null);
+  return count ?? 0;
+});
+
+export const getMyGroupsCount = cache(async () => {
+  const { supabase, userId } = await getMe();
+  const { count } = await supabase.from("group_members").select("group_id", { count: "exact", head: true }).eq("user_id", userId);
+  return count ?? 0;
+});
+
+export function displayName(p: Pick<Profile, "first_name" | "last_name" | "username">) {
+  return [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username;
+}

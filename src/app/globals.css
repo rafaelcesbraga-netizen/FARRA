@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
+@theme {
+  --color-bg: #080808;
+  --color-bg-2: #121212;
+  --color-card: #1a1a1a;
+  --color-line: #262626;
+  --color-pink: #ffb6d5;
+  --color-pink-strong: #ff7eb6;
+  --color-text: #ffffff;
+  --color-muted: #a3a3a3;
+  --color-plus: #62e6a1;
+  --color-minus: #ff6262;
+  --color-gold: #ffd700;
+  --color-silver: #c0c0c0;
+  --color-bronze: #cd7f32;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.25rem;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --accent: #ffb6d5;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--color-pink);
+  color: #080808;
+}
+
+.glass {
+  background: rgba(18, 18, 18, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@keyframes farra-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes farra-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 24px rgba(255, 126, 182, 0.25);
+  }
+  50% {
+    text-shadow: 0 0 48px rgba(255, 126, 182, 0.55);
+  }
+}
+@keyframes farra-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-rise {
+  animation: farra-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-glow {
+  animation: farra-glow 3.2s ease-in-out infinite;
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #1a1a1a;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  animation: farra-shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
