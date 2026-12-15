@@ -72,8 +72,8 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > Notificações no celular: rode `supabase/atualizar_push.sql` e copie a senha que aparece no fim.
 > Na Vercel (Settings → Environment Variables) crie `PUSH_SECRET` (essa senha) e `VAPID_PRIVATE_KEY`
 > (a chave privada que o Claude passou; a pública está em `src/lib/push.ts`) e faça um Redeploy.
-> Shot (+15), Bebida (+5), desafios surpresa, ponto em dobro e "1 confirma, 2 negam": rode `supabase/atualizar_surpresas.sql` (pode repetir).
 > No iPhone, as notificações só funcionam com o FARRA adicionado à Tela de Início.
+> Shot (+15), Bebida (+5), desafios surpresa, ponto em dobro e "1 confirma, 2 negam": rode `supabase/atualizar_surpresas.sql` (pode repetir).
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.
