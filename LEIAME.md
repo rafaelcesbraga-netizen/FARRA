@@ -75,6 +75,7 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > No iPhone, as notificações só funcionam com o FARRA adicionado à Tela de Início.
 > Shot (+15), Bebida (+5), desafios surpresa, ponto em dobro e "1 confirma, 2 negam": rode `supabase/atualizar_surpresas.sql` (pode repetir).
 > "Beijar nave" (+60, no lugar de Momento especial) e "Ficar de casal" (−30): rode `supabase/atualizar_beijar_nave.sql` (pode repetir).
+> Chegar em alguém com resultado (Beijou, Tomou fora, Beijou nave) e Denúncia: rode `supabase/atualizar_chegada_denuncia.sql` (pode repetir). Se rodar de novo a `atualizar_surpresas.sql`, rode esta depois.
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.

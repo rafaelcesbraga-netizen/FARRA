@@ -23,7 +23,7 @@ insert into events(id, group_id, name, starts_at, ends_at) values
  ('f3000000-0000-0000-0000-000000000002','f2000000-0000-0000-0000-000000000001','No horário', now() - interval '1 hour', now() + interval '3 hours');
 
 select pg_temp.expect_error($$select log_activity('f3000000-0000-0000-0000-000000000001','beijo', gen_random_uuid())$$, 'passou do horário: não registra mais');
-select log_activity('f3000000-0000-0000-0000-000000000002','beijo', gen_random_uuid());
+select log_activity('f3000000-0000-0000-0000-000000000002','selinho', gen_random_uuid());
 select pg_temp.check((select count(*) from activities where event_id='f3000000-0000-0000-0000-000000000002') = 1, 'dentro do horário registra normal');
 
 select pg_temp.check(close_expired_events() = 1, 'encerra só a farra vencida');

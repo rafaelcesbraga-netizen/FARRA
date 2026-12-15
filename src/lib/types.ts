@@ -115,6 +115,9 @@ export type Activity = {
   is_private: boolean;
   bonus_multiplier?: number;
   surprise_id?: string | null;
+  approach_id?: string | null;
+  reported_by?: string | null;
+  revokes_activity_id?: string | null;
   created_at: string;
 };
 

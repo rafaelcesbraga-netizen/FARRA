@@ -131,29 +131,29 @@ select pg_temp.check((select status = 'active' and deadline - started_at = inter
 select pg_temp.check((select r.base_points > 0 and not r.is_private and not r.adults_only and r.activity_key not like 'desafio%'
   from event_surprises s join event_rules r on r.id = s.rule_id where s.event_id='b1300000-0000-0000-0000-000000000002' and s.kind='double'), 'dobro escolhe uma atividade positiva');
 -- forçamos a atividade em dobro para "Beijar alguém" para checar a conta
-update event_surprises set rule_id = (select id from event_rules where event_id='b1300000-0000-0000-0000-000000000002' and activity_key='beijo'), title='Beijar alguém'
+update event_surprises set rule_id = (select id from event_rules where event_id='b1300000-0000-0000-0000-000000000002' and activity_key='chegar'), title='Chegar em alguém'
  where event_id='b1300000-0000-0000-0000-000000000002' and kind='double';
 select pg_temp.as_user('b1100000-0000-0000-0000-000000000003');
-select log_activity('b1300000-0000-0000-0000-000000000002','beijo','b1400000-0000-0000-0000-000000000005');
+select log_activity('b1300000-0000-0000-0000-000000000002','chegar','b1400000-0000-0000-0000-000000000005');
 select pg_temp.check((select status = 'pending' and bonus_multiplier = 2 from activities where client_id='b1400000-0000-0000-0000-000000000005'), 'em dobro precisa de confirmação');
 select pg_temp.check((select status from event_surprises where event_id='b1300000-0000-0000-0000-000000000002' and kind='double') = 'paused', 'dobro pausa enquanto espera');
 -- quem registra durante a pausa também ganha em dobro
 select pg_temp.as_user('b1100000-0000-0000-0000-000000000001');
-select log_activity('b1300000-0000-0000-0000-000000000002','beijo','b1400000-0000-0000-0000-000000000006');
+select log_activity('b1300000-0000-0000-0000-000000000002','chegar','b1400000-0000-0000-0000-000000000006');
 select pg_temp.check((select bonus_multiplier from activities where client_id='b1400000-0000-0000-0000-000000000006') = 2, 'registro na pausa também vale dobro');
 select confirm_activity((select id from activities where client_id='b1400000-0000-0000-0000-000000000005'), 'confirmed');
-select pg_temp.check(pg_temp.pts('b1300000-0000-0000-0000-000000000002','caio') = 60, 'beijo em dobro = +60');
+select pg_temp.check(pg_temp.pts('b1300000-0000-0000-0000-000000000002','caio') = 60, 'chegar em dobro = +60');
 select pg_temp.check((select status from event_surprises where event_id='b1300000-0000-0000-0000-000000000002' and kind='double') = 'paused', 'ainda pausado: falta confirmar a Ana');
 select pg_temp.as_user('b1100000-0000-0000-0000-000000000002');
 select confirm_activity((select id from activities where client_id='b1400000-0000-0000-0000-000000000006'), 'confirmed');
 select pg_temp.check((select status from event_surprises where event_id='b1300000-0000-0000-0000-000000000002' and kind='double') = 'active', 'dobro volta a correr');
 -- fora da atividade em dobro, tudo normal
-select log_activity('b1300000-0000-0000-0000-000000000002','chegar', gen_random_uuid());
+select log_activity('b1300000-0000-0000-0000-000000000002','fechar_festa', gen_random_uuid());
 select pg_temp.check((select status = 'valid' and bonus_multiplier = 1 from activities a join event_rules r on r.id = a.rule_id
-  where r.activity_key='chegar' and a.event_id='b1300000-0000-0000-0000-000000000002'), 'outras atividades seguem normais');
--- admin muda o valor do beijo: o dobro é recalculado certo
+  where r.activity_key='fechar_festa' and a.event_id='b1300000-0000-0000-0000-000000000002'), 'outras atividades seguem normais');
+-- admin muda o valor do chegar: o dobro é recalculado certo
 select pg_temp.as_user('b1100000-0000-0000-0000-000000000001');
-select admin_update_event_rule((select id from event_rules where event_id='b1300000-0000-0000-0000-000000000002' and activity_key='beijo'), 4);
+select admin_update_event_rule((select id from event_rules where event_id='b1300000-0000-0000-0000-000000000002' and activity_key='chegar'), 4);
 select pg_temp.check(pg_temp.pts('b1300000-0000-0000-0000-000000000002','caio') = 80, 'correção de pontos respeita o dobro');
 -- confirmação depois do tempo acabar continua valendo
 reset role;
@@ -220,7 +220,5 @@ insert into events(id, group_id, name, ends_at) values
  ('b1300000-0000-0000-0000-000000000005','b1200000-0000-0000-0000-000000000001','Nave', now() + interval '1 hour');
 select pg_temp.check((select label = 'Beijar nave' and base_points = 6 and requires_confirmation from event_rules
   where event_id='b1300000-0000-0000-0000-000000000005' and activity_key='momento_especial'), 'Beijar nave vale +60 com confirmação');
-select log_activity('b1300000-0000-0000-0000-000000000005','ficar_casal', gen_random_uuid());
-select pg_temp.check(pg_temp.pts('b1300000-0000-0000-0000-000000000005','ana') = -30, 'Ficar de casal −30');
 reset role;
 \echo TODOS OS TESTES DE BEIJAR NAVE PASSARAM

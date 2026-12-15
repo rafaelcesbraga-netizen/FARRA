@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isChallengeRule, liveSurprise } from "@/lib/surprises";
 import type { Activity, EventRule, FarraEvent, MiniProfile, RankingRow, Surprise } from "@/lib/types";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { ChevronLeft, Clock, CloudOff, Crown, HeartHandshake, Lock, Plus, Trophy, Undo2, Users, Zap } from "lucide-react";
+import { ChevronLeft, Clock, CloudOff, Crown, Flag, HeartHandshake, Lock, Plus, Trophy, Undo2, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,9 +19,15 @@ import { ConfirmList } from "./ConfirmList";
 import { CustomActivity } from "./CustomActivity";
 import { Gallery } from "./Gallery";
 import { HelpSheet } from "./HelpSheet";
+import { ReportSheet } from "./ReportSheet";
 import { SurpriseCard } from "./SurpriseCard";
 
 const PODIUM = ["#FFD700", "#C0C0C0", "#CD7F32"];
+// Beijou / Tomou fora / Beijou nave só aparecem como resultado de "Chegar em alguém";
+// "Ficar de casal" vem por denúncia de um amigo
+const RESULT_KEYS = ["beijo", "fora", "momento_especial"];
+const RESULT_LABEL: Record<string, string> = { beijo: "Beijou", fora: "Tomou fora", momento_especial: "Beijou nave" };
+const HIDDEN_FROM_GRID = [...RESULT_KEYS, "ficar_casal"];
 type Toast = { text: string; tone: "plus" | "minus" | "neutral" | "error"; undoId?: string };
 
 const nameOf = (p: Pick<MiniProfile, "first_name" | "last_name" | "username"> | undefined) =>
@@ -55,6 +61,7 @@ export function FarraLive(props: {
   const [confirm, confirmUi] = useConfirm();
   const [pendingOffline, setPendingOffline] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [rankRef] = useAutoAnimate<HTMLOListElement>({ duration: props.reduceMotion ? 0 : 350 });
@@ -275,10 +282,24 @@ export function FarraLive(props: {
     router.refresh();
   }
 
-  const publicRules = rules.filter((r) => !r.is_private && !isChallengeRule(r.activity_key) && (!r.adults_only || props.isAdult));
+  const publicRules = rules.filter(
+    (r) => !r.is_private && !isChallengeRule(r.activity_key) && !HIDDEN_FROM_GRID.includes(r.activity_key) && (!r.adults_only || props.isAdult),
+  );
+  const resultRules = RESULT_KEYS.map((k) => rules.find((r) => r.activity_key === k)).filter((r): r is EventRule => Boolean(r));
+  const chegarId = rules.find((r) => r.activity_key === "chegar")?.id;
+  const openApproaches = activities.filter(
+    (a) =>
+      a.user_id === me &&
+      a.rule_id === chegarId &&
+      !["cancelled", "rejected"].includes(a.status) &&
+      !activities.some((x) => x.approach_id === a.id && !["cancelled", "rejected"].includes(x.status)),
+  );
   const privateRules = rules.filter((r) => r.is_private && r.activity_key !== "passar_mal" && (!r.adults_only || props.isAdult));
   const myActivities = activities.filter((a) => a.user_id === me);
-  const toConfirm = activities.filter((a) => a.status === "pending" && a.user_id !== me && !voted.has(a.id));
+  // pendentes que eu posso responder: de outras pessoas, ou denúncias contra mim (só para negar); nunca as que eu denunciei
+  const toConfirm = activities.filter(
+    (a) => a.status === "pending" && !voted.has(a.id) && a.reported_by !== me && (a.user_id !== me || Boolean(a.reported_by)),
+  );
   const live = active ? liveSurprise(surprises, now) : null;
   const doubledRuleId = live?.kind === "double" ? live.rule_id : null;
   const lastWon = surprises.find((x) => x.status === "won" && x.winner_id);
@@ -443,6 +464,34 @@ export function FarraLive(props: {
                 </button>
               );
             })}
+            {openApproaches.length && resultRules.length ? (
+              <div className="col-span-2 rounded-[var(--radius-card)] border border-plus/30 bg-plus/5 p-4">
+                <p className="text-sm">
+                  Você chegou em alguém às <span className="font-semibold">{new Date(openApproaches[0].created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</span>. Como foi?
+                  {openApproaches.length > 1 ? <span className="text-muted"> ({openApproaches.length} chegadas sem resultado)</span> : null}
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {resultRules.map((r) => {
+                    const doubled = r.id === doubledRuleId;
+                    const pts = Number(r.base_points) * Number(event.score_multiplier) * (doubled ? 2 : 1);
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => log(r)}
+                        className={`flex flex-col items-center rounded-2xl px-2 py-3 text-center text-sm font-semibold transition active:scale-95 ${doubled ? "bg-pink/20 ring-2 ring-pink/40" : "bg-card"}`}
+                      >
+                        <span className="leading-tight">{RESULT_LABEL[r.activity_key] ?? r.label}</span>
+                        <span className={`mt-1 text-xs tabular-nums ${pts > 0 ? "text-plus" : "text-minus"}`}>
+                          {fmtPoints(pts, true)}
+                          {doubled ? " 2x" : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() => setCustomOpen(true)}
@@ -472,6 +521,13 @@ export function FarraLive(props: {
             {props.isAdult ? <p className="mb-3 text-xs text-muted">Bebeu? Água entre uma e outra. Ninguém ganha a noite passando mal.</p> : null}
             <button
               type="button"
+              onClick={() => setReportOpen(true)}
+              className="mb-2 flex w-full items-center justify-center gap-2 rounded-full border border-line px-4 py-3 text-sm"
+            >
+              <Flag className="size-4" /> Denúncia: ficou de casal ou revogar ponto
+            </button>
+            <button
+              type="button"
               onClick={() => setHelpOpen(true)}
               className="flex w-full items-center justify-center gap-2 rounded-full border border-pink/30 px-4 py-3 text-sm text-pink"
             >
@@ -487,6 +543,7 @@ export function FarraLive(props: {
           ruleById={ruleById}
           surpriseById={new Map(surprises.map((x) => [x.id, x]))}
           personById={personById}
+          me={me}
           onDone={(msg, ok, id) => {
             if (id) setVoted((v) => new Set(v).add(id));
             showToast({ text: msg, tone: ok ? "plus" : "error" });
@@ -540,7 +597,7 @@ export function FarraLive(props: {
             {myActivities.slice(0, 40).map((a) => {
               const r = ruleById.get(a.rule_id);
               const pts = activityPoints(a);
-              const undoable = active && !["cancelled", "rejected"].includes(a.status);
+              const undoable = active && !a.reported_by && !["cancelled", "rejected"].includes(a.status);
               return (
                 <li key={a.id} className={`flex items-center gap-3 px-4 py-3 ${a.status === "cancelled" || a.status === "rejected" ? "opacity-45" : ""}`}>
                   <time className="w-11 text-xs tabular-nums text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</time>
@@ -603,6 +660,21 @@ export function FarraLive(props: {
           onSent={(n) => {
             setHelpOpen(false);
             showToast({ text: `${n} foi avisado(a). Fica num lugar seguro.`, tone: "neutral" });
+          }}
+        />
+      ) : null}
+      {reportOpen ? (
+        <ReportSheet
+          eventId={event.id}
+          people={participants.filter((p) => p.id !== me)}
+          activities={activities}
+          ruleById={ruleById}
+          multiplier={Number(event.score_multiplier)}
+          onClose={() => setReportOpen(false)}
+          onSent={(msg) => {
+            setReportOpen(false);
+            showToast({ text: msg, tone: "neutral" });
+            refresh();
           }}
         />
       ) : null}

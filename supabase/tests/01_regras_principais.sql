@@ -70,15 +70,15 @@ select pg_temp.check((select score_multiplier from events) = 10, 'multiplicador 
 select pg_temp.expect_error($$insert into event_participants(event_id,user_id) values ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000d')$$, 'não-membro não entra na farra');
 
 -- registros de rafa
-select log_activity((select id from events), 'beijo', '10000000-0000-0000-0000-000000000001');
-select log_activity((select id from events), 'beijo', '10000000-0000-0000-0000-000000000001'); -- reenvio offline
+select log_activity((select id from events), 'chegar', '10000000-0000-0000-0000-000000000001');
+select log_activity((select id from events), 'chegar', '10000000-0000-0000-0000-000000000001'); -- reenvio offline
 select pg_temp.check((select count(*) from activities) = 1, 'reenvio com mesmo client_id não duplica');
-select pg_temp.expect_error($$select log_activity((select id from events), 'beijo', gen_random_uuid())$$, 'toque repetido em 3s bloqueado');
+select pg_temp.expect_error($$select log_activity((select id from events), 'chegar', gen_random_uuid())$$, 'toque repetido em 3s bloqueado');
 select log_activity((select id from events), 'fora', gen_random_uuid());
 select log_activity((select id from events), 'selinho', gen_random_uuid());
 select log_activity((select id from events), 'drink', gen_random_uuid());
 select pg_temp.check((select sum(points) from score_transactions where user_id=auth.uid()) = 20, 'pontos: 30 - 20 + 5 + 5 (bebida) = 20');
-select log_activity((select id from events), 'momento_especial', '10000000-0000-0000-0000-0000000000aa');
+select log_activity((select id from events), 'final_feliz', '10000000-0000-0000-0000-0000000000aa');
 select pg_temp.check((select sum(points) from score_transactions where user_id=auth.uid()) = 20, 'momento especial só pontua após confirmação');
 select pg_temp.expect_error($$select confirm_activity('00000000-0000-0000-0000-000000000000'::uuid, 'confirmed')$$, 'atividade inexistente');
 select pg_temp.expect_error($$select confirm_activity((select id from activities where client_id='10000000-0000-0000-0000-0000000000aa'), 'confirmed')$$, 'não confirma a própria');
@@ -92,7 +92,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.check((select count(*) from activities) = 5, 'kim vê 5 atividades (bebida agora é pública)');
 select pg_temp.check((select count(*) from notifications where type='confirmation.requested') = 1, 'kim recebeu pedido de confirmação');
 select confirm_activity((select id from activities where client_id='10000000-0000-0000-0000-0000000000aa'), 'confirmed');
-select pg_temp.check((select points from event_ranking((select id from events)) where username='rafa') = 80, 'após confirmação rafa tem 80 (beijar nave +60)');
+select pg_temp.check((select points from event_ranking((select id from events)) where username='rafa') = 90, 'após confirmação rafa tem 90 (final feliz +70)');
 select pg_temp.check((select rank_position from event_ranking((select id from events)) where username='rafa') = 1, 'rafa em 1º');
 select pg_temp.expect_error($$select confirm_activity((select id from activities where client_id='10000000-0000-0000-0000-0000000000aa'), 'confirmed')$$, 'não confirma duas vezes');
 select log_activity((select id from events), 'chegar', gen_random_uuid());
@@ -101,15 +101,15 @@ select pg_temp.expect_error($$select undo_activity((select id from activities wh
 -- rafa desfaz o beijo
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select undo_activity((select id from activities where client_id='10000000-0000-0000-0000-000000000001'));
-select pg_temp.check((select points from event_ranking((select id from events)) where username='rafa') = 50, 'desfazer estorna 30');
-select pg_temp.check((select count(*) from score_transactions where reason='undo') = 1, 'histórico preservado com estorno');
+select pg_temp.check((select points from event_ranking((select id from events)) where username='rafa') = 80, 'desfazer a chegada estorna 30 e o fora dela (-10 no total)');
+select pg_temp.check((select count(*) from score_transactions where reason='undo') = 2, 'histórico preservado com estorno');
 
 -- admin corrige regra: chegar vale 4 -> kim recalculado
 select admin_update_event_rule((select id from event_rules where activity_key='chegar'), 4);
 select pg_temp.check((select points from event_ranking((select id from events)) where username='kim') = 40, 'recálculo após correção (30 -> 40)');
 select pg_temp.check(exists(select 1 from audit_logs where action='rule.points_changed'), 'correção registrada na auditoria');
-select pg_temp.check((select points from group_ranking((select id from groups)) where username='rafa') = 50, 'ranking do grupo');
-select pg_temp.check((select (my_home_stats()->>'total_points')::numeric) = 50, 'home: pontos');
+select pg_temp.check((select points from group_ranking((select id from groups)) where username='rafa') = 80, 'ranking do grupo');
+select pg_temp.check((select (my_home_stats()->>'total_points')::numeric) = 80, 'home: pontos');
 select pg_temp.check((select (my_home_stats()->>'weekend_streak')::int) = 1, 'home: sequência de fim de semana');
 select pg_temp.check((select (my_home_stats()->>'active_event_id')) is not null, 'home: farra ativa');
 

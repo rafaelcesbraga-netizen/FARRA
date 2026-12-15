@@ -11,6 +11,14 @@ export function notificationText(n: Pick<Notification, "type" | "payload">): str
       return "Um amigo pediu sua confirmação";
     case "confirmation.confirmed":
       return "Confirmaram seu registro. Pontos adicionados!";
+    case "report.received":
+      return "Fizeram uma denúncia sobre você na farra. Se não aconteceu, negue";
+    case "report.confirmed":
+      return "Confirmaram uma denúncia sobre você";
+    case "report.rejected":
+      return "Sua denúncia foi negada";
+    case "report.rejected_once":
+      return "Alguém negou sua denúncia. Se mais alguém negar, ela cai";
     case "confirmation.rejected_once":
       return "Um amigo negou seu registro. Se mais alguém negar, ele não vale";
     case "surprise.started": {

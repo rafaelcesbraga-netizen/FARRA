@@ -225,7 +225,9 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
                 <li key={r.activity_key} className="flex justify-between rounded-xl bg-card px-3 py-2">
                   <span>
                     {r.label}
-                    {r.requires_confirmation ? <span className="text-muted"> · precisa de um amigo confirmar</span> : null}
+                    {["beijo", "fora", "momento_especial"].includes(r.activity_key) ? <span className="text-muted"> · depois de Chegar em alguém (soma com os pontos da chegada)</span> : null}
+                    {r.activity_key === "ficar_casal" ? <span className="text-muted"> · por denúncia de um amigo</span> : null}
+                    {r.requires_confirmation && r.activity_key !== "ficar_casal" ? <span className="text-muted"> · precisa de um amigo confirmar</span> : null}
                   </span>
                   <span className={pts > 0 ? "font-semibold text-plus" : "font-semibold text-minus"}>
                     {pts > 0 ? "+" : "−"}
