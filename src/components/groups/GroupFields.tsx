@@ -27,7 +27,7 @@ export function GroupFields({
         name="rulesText"
         maxLength={2000}
         rows={4}
-        placeholder="Ex.: momento especial só vale com foto do rolê. Quem chegar depois da meia-noite não pontua."
+        placeholder="Ex.: beijar nave só vale com foto do rolê. Quem chegar depois da meia-noite não pontua."
         value={values.rulesText}
         onChange={(e) => onChange({ ...values, rulesText: e.target.value })}
         error={errors.rulesText}

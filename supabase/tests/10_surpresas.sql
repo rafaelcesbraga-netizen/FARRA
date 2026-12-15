@@ -213,3 +213,14 @@ select pg_temp.expect_error($$select settle_activity(gen_random_uuid(), true, nu
 select pg_temp.expect_error($$select activate_surprise(gen_random_uuid())$$, 'app não liga surpresa na mão');
 reset role;
 \echo TODOS OS TESTES DE SURPRESAS PASSARAM
+
+-- ---------- Beijar nave (+60) e Ficar de casal (−30) ----------
+select pg_temp.as_user('b1100000-0000-0000-0000-000000000001');
+insert into events(id, group_id, name, ends_at) values
+ ('b1300000-0000-0000-0000-000000000005','b1200000-0000-0000-0000-000000000001','Nave', now() + interval '1 hour');
+select pg_temp.check((select label = 'Beijar nave' and base_points = 6 and requires_confirmation from event_rules
+  where event_id='b1300000-0000-0000-0000-000000000005' and activity_key='momento_especial'), 'Beijar nave vale +60 com confirmação');
+select log_activity('b1300000-0000-0000-0000-000000000005','ficar_casal', gen_random_uuid());
+select pg_temp.check(pg_temp.pts('b1300000-0000-0000-0000-000000000005','ana') = -30, 'Ficar de casal −30');
+reset role;
+\echo TODOS OS TESTES DE BEIJAR NAVE PASSARAM
