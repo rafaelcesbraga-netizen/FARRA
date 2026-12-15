@@ -72,7 +72,7 @@ export function NewGroupForm() {
           <p className="text-sm text-muted">Capa</p>
           <CropPicker kind="cover" onBlob={(blob) => setCover({ blob, url: URL.createObjectURL(blob) })} onError={setError} />
           <div className="mt-2 flex items-center gap-4">
-            <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-bg-2 text-pink">
+            <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg-2 text-pink">
               {avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatar.url} alt="" className="size-full object-cover" />

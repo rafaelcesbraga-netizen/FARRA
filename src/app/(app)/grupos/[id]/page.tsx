@@ -88,8 +88,9 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         ) : null}
       </div>
 
-      <section className="-mt-10 px-4">
-        <GroupAvatar path={group.avatar_path} name={group.name} size={80} />
+      {/* relative z-10: a foto do grupo fica por cima da capa, inteira */}
+      <section className="relative z-10 -mt-10 px-4">
+        <GroupAvatar path={group.avatar_path} name={group.name} size={88} ring />
         <h1 className="mt-3 text-2xl font-bold">{group.name}</h1>
         <p className="text-sm text-muted">
           {members.length} {members.length === 1 ? "membro" : "membros"} · privado
