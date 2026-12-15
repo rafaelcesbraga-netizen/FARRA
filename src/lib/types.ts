@@ -128,6 +128,9 @@ export type Photo = {
   height: number | null;
   allow_download: boolean;
   removal_requested_by: string[];
+  media_type?: "image" | "video";
+  poster_path?: string | null;
+  duration_s?: number | null;
   taken_at: string;
   created_at: string;
 };

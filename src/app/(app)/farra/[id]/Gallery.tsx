@@ -5,9 +5,10 @@ import { Avatar } from "@/components/ui/Avatar";
 import { friendlyError } from "@/lib/errors";
 import { timeAgo } from "@/lib/notifications";
 import { resizePhoto } from "@/lib/photoResize";
+import { durationClock, isVideoFile, MAX_VIDEO_SECONDS, readVideo, videoContentType, videoExtension, videoProblem } from "@/lib/video";
 import { createClient } from "@/lib/supabase/client";
 import type { MiniProfile, Photo } from "@/lib/types";
-import { Camera, Download, Heart, ImagePlus, MessageCircle, Trash2, Flag } from "lucide-react";
+import { Camera, Download, Heart, ImagePlus, MessageCircle, Play, Trash2, Flag } from "lucide-react";
 import "photoswipe/style.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sheet } from "./Sheet";
@@ -15,6 +16,8 @@ import { Sheet } from "./Sheet";
 type Comment = { id: string; target_id: string; author_id: string; body: string; created_at: string };
 
 const BUCKET = "event-photos";
+const isVideo = (p: Photo) => p.media_type === "video";
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 export function Gallery({
   eventId,
@@ -34,6 +37,7 @@ export function Gallery({
   const supabase = createClient();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const [posters, setPosters] = useState<Record<string, string>>({});
   const [likes, setLikes] = useState<{ photo_id: string; user_id: string }[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -49,8 +53,10 @@ export function Gallery({
     setPhotos(list);
     if (list.length) {
       const ids = list.map((p) => p.id);
-      const [signed, lk, cm] = await Promise.all([
+      const withPoster = list.filter((p) => isVideo(p) && p.poster_path);
+      const [signed, signedPosters, lk, cm] = await Promise.all([
         supabase.storage.from(BUCKET).createSignedUrls(list.map((p) => p.storage_path), 3600),
+        withPoster.length ? supabase.storage.from(BUCKET).createSignedUrls(withPoster.map((p) => p.poster_path!), 3600) : Promise.resolve({ data: [] as { signedUrl: string }[] }),
         supabase.from("photo_likes").select("photo_id, user_id").in("photo_id", ids),
         supabase.from("comments").select("id, target_id, author_id, body, created_at").eq("event_id", eventId).eq("target_type", "photo").order("created_at"),
       ]);
@@ -59,6 +65,11 @@ export function Gallery({
         if (s.signedUrl) map[list[i].id] = s.signedUrl;
       });
       setUrls(map);
+      const pmap: Record<string, string> = {};
+      signedPosters.data?.forEach((s, i) => {
+        if (s.signedUrl) pmap[withPoster[i].id] = s.signedUrl;
+      });
+      setPosters(pmap);
       setLikes((lk.data ?? []) as { photo_id: string; user_id: string }[]);
       setComments((cm.data ?? []) as Comment[]);
     }
@@ -82,8 +93,16 @@ export function Gallery({
     const list = Array.from(files).slice(0, 20);
     setUploading({ done: 0, total: list.length });
     let ok = 0;
+    let videos = 0;
     for (const file of list) {
       try {
+        if (isVideoFile(file)) {
+          await uploadVideo(file);
+          ok++;
+          videos++;
+          setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
+          continue;
+        }
         const { blob, width, height } = await resizePhoto(file);
         const path = `${eventId}/${me}/${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
         const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type });
@@ -100,8 +119,36 @@ export function Gallery({
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     setUploading(null);
-    if (ok) onToast(ok === 1 ? "Foto publicada no álbum" : `${ok} fotos publicadas no álbum`);
+    if (ok) onToast(ok === 1 ? (videos ? "Vídeo publicado no álbum" : "Foto publicada no álbum") : `${ok} itens publicados no álbum`);
     load();
+  }
+
+  /** Vídeo curto: confere duração e tamanho, tira uma capa e envia os dois. */
+  async function uploadVideo(file: File) {
+    const meta = await readVideo(file);
+    const problem = videoProblem(meta.duration, file.size);
+    if (problem) throw new Error(problem);
+    const id = crypto.randomUUID();
+    const ext = videoExtension(file);
+    const path = `${eventId}/${me}/${id}.${ext}`;
+    const posterPath = meta.poster ? `${eventId}/${me}/${id}-capa.jpg` : null;
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: videoContentType(ext) });
+    if (upErr) throw upErr;
+    if (posterPath && meta.poster) await supabase.storage.from(BUCKET).upload(posterPath, meta.poster, { contentType: "image/jpeg" });
+    const { error } = await supabase.from("photos").insert({
+      event_id: eventId,
+      uploader_id: me,
+      storage_path: path,
+      media_type: "video",
+      poster_path: posterPath,
+      duration_s: Math.round(meta.duration * 100) / 100,
+      width: meta.width || null,
+      height: meta.height || null,
+    });
+    if (error) {
+      await supabase.storage.from(BUCKET).remove(posterPath ? [path, posterPath] : [path]);
+      throw error;
+    }
   }
 
   const likeCount = (id: string) => likes.filter((l) => l.photo_id === id).length;
@@ -121,7 +168,14 @@ export function Gallery({
   async function open(index: number) {
     const { default: PhotoSwipe } = await import("photoswipe");
     const pswp = new PhotoSwipe({
-      dataSource: photos.map((p) => ({ src: urls[p.id], width: p.width ?? 1600, height: p.height ?? 1600, alt: p.caption ?? "Foto da farra", photoId: p.id })),
+      dataSource: photos.map((p) =>
+        isVideo(p)
+          ? {
+              html: `<div class="farra-video"><video src="${esc(urls[p.id] ?? "")}"${posters[p.id] ? ` poster="${esc(posters[p.id])}"` : ""} controls playsinline preload="metadata"></video></div>`,
+              photoId: p.id,
+            }
+          : { src: urls[p.id], width: p.width ?? 1600, height: p.height ?? 1600, alt: p.caption ?? "Foto da farra", photoId: p.id },
+      ),
       index,
       bgOpacity: 0.96,
       showHideAnimationType: "fade",
@@ -145,7 +199,11 @@ export function Gallery({
         },
       });
     });
+    // vídeo para de tocar quando passa para o próximo ou fecha
+    const pauseAll = () => pswp.element?.querySelectorAll("video").forEach((v) => v.pause());
+    pswp.on("change", pauseAll);
     pswp.on("close", () => {
+      pauseAll();
       pswpRef.current = null;
       setDetail(null);
     });
@@ -164,11 +222,11 @@ export function Gallery({
             <button type="button" onClick={() => cameraInput.current?.click()} aria-label="Tirar foto" className="flex size-10 items-center justify-center rounded-full bg-card text-pink">
               <Camera className="size-5" />
             </button>
-            <button type="button" onClick={() => galleryInput.current?.click()} aria-label="Escolher fotos" className="flex size-10 items-center justify-center rounded-full bg-card text-pink">
+            <button type="button" onClick={() => galleryInput.current?.click()} aria-label="Escolher fotos ou vídeos" className="flex size-10 items-center justify-center rounded-full bg-card text-pink">
               <ImagePlus className="size-5" />
             </button>
-            <input ref={galleryInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
-            <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
+            <input ref={galleryInput} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
+            <input ref={cameraInput} type="file" accept="image/*,video/*" capture="environment" className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
           </div>
         ) : null}
       </div>
@@ -191,9 +249,21 @@ export function Gallery({
         <div className="grid grid-cols-3 gap-1">
           {photos.map((p, i) => (
             <button key={p.id} type="button" onClick={() => open(i)} className="relative aspect-square overflow-hidden rounded-lg bg-card">
-              {urls[p.id] ? (
+              {isVideo(p) ? (
+                posters[p.id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={posters[p.id]} alt={p.caption ?? "Vídeo da farra"} loading="lazy" className="size-full object-cover" />
+                ) : urls[p.id] ? (
+                  <video src={urls[p.id]} muted playsInline preload="metadata" className="size-full object-cover" />
+                ) : null
+              ) : urls[p.id] ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={urls[p.id]} alt={p.caption ?? "Foto da farra"} loading="lazy" className="size-full object-cover" />
+              ) : null}
+              {isVideo(p) ? (
+                <span className="absolute right-1 top-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold">
+                  <Play className="size-3" fill="white" /> {durationClock(Number(p.duration_s ?? 0))}
+                </span>
               ) : null}
               {likeCount(p.id) ? (
                 <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px]">
@@ -205,7 +275,7 @@ export function Gallery({
         </div>
       ) : (
         <p className="rounded-[var(--radius-card)] border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-          {canUpload ? "Nenhuma foto ainda. Toque na câmera para começar o álbum da noite." : "Nenhuma foto nesta farra."}
+          {canUpload ? `Nenhuma foto ainda. Toque na câmera para começar o álbum da noite. Vídeos de até ${MAX_VIDEO_SECONDS}s também valem.` : "Nenhuma foto nesta farra."}
         </p>
       )}
 
@@ -229,7 +299,7 @@ export function Gallery({
           onDeleted={() => {
             setDetail(null);
             pswpRef.current?.close();
-            onToast("Foto apagada");
+            onToast("Apagado do álbum");
             load();
           }}
           onError={(e) => onToast(friendlyError(e), true)}
@@ -263,6 +333,8 @@ function PhotoDetail(props: {
   const [confirm, confirmUi] = useConfirm("z-[100002]");
   const [busy, setBusy] = useState(false);
   const name = (p?: MiniProfile) => (p ? p.first_name || p.username : "Alguém");
+  const noun = isVideo(photo) ? "vídeo" : "foto";
+  const thisOne = isVideo(photo) ? "este vídeo" : "esta foto";
 
   async function send() {
     const body = text.trim();
@@ -276,15 +348,15 @@ function PhotoDetail(props: {
   }
 
   async function remove() {
-    if (!(await confirm({ title: "Apagar esta foto?", text: "Ela sai do álbum para todo mundo.", confirmLabel: "Apagar foto", danger: true }))) return;
+    if (!(await confirm({ title: `Apagar ${thisOne}?`, text: "Sai do álbum para todo mundo.", confirmLabel: `Apagar ${noun}`, danger: true }))) return;
     const { error } = await supabase.from("photos").delete().eq("id", photo.id);
     if (error) return props.onError(error);
-    if (mine) await supabase.storage.from(BUCKET).remove([photo.storage_path]);
+    if (mine) await supabase.storage.from(BUCKET).remove(photo.poster_path ? [photo.storage_path, photo.poster_path] : [photo.storage_path]);
     props.onDeleted();
   }
 
   return (
-    <Sheet title="Foto" onClose={props.onClose} z="z-[100001]">
+    <Sheet title={isVideo(photo) ? "Vídeo" : "Foto"} onClose={props.onClose} z="z-[100001]">
       {confirmUi}
       <div className="flex items-center gap-3">
         <Avatar path={props.uploader?.avatar_path} name={name(props.uploader)} size={32} />
@@ -356,7 +428,7 @@ function PhotoDetail(props: {
       <div className="mt-6 flex flex-col gap-2 text-sm">
         {mine ? (
           <label className="flex items-center justify-between rounded-2xl bg-card px-4 py-3">
-            <span>Permitir que a galera baixe esta foto</span>
+            <span>Permitir que a galera baixe {thisOne}</span>
             <input
               type="checkbox"
               checked={photo.allow_download}
@@ -371,17 +443,17 @@ function PhotoDetail(props: {
         ) : null}
         {mine && photo.removal_requested_by.length ? (
           <p className="rounded-2xl border border-minus/30 bg-minus/5 px-4 py-3 text-minus">
-            {photo.removal_requested_by.length === 1 ? "Uma pessoa pediu" : `${photo.removal_requested_by.length} pessoas pediram`} para tirar esta foto do álbum.
+            {photo.removal_requested_by.length === 1 ? "Uma pessoa pediu" : `${photo.removal_requested_by.length} pessoas pediram`} para tirar {thisOne} do álbum.
           </p>
         ) : null}
         {(mine || photo.allow_download) && props.url ? (
           <a href={props.url} download target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-2xl bg-card px-4 py-3">
-            <Download className="size-4" /> Baixar foto
+            <Download className="size-4" /> Baixar {noun}
           </a>
         ) : null}
         {mine || props.canModerate ? (
           <button type="button" onClick={remove} className="flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-left text-minus">
-            <Trash2 className="size-4" /> Apagar foto
+            <Trash2 className="size-4" /> Apagar {noun}
           </button>
         ) : (
           <button
@@ -394,7 +466,7 @@ function PhotoDetail(props: {
             }}
             className="flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-left text-muted disabled:opacity-50"
           >
-            <Flag className="size-4" /> {photo.removal_requested_by.includes(me) ? "Você já pediu para tirar esta foto" : "Apareço nesta foto e quero que tire"}
+            <Flag className="size-4" /> {photo.removal_requested_by.includes(me) ? `Você já pediu para tirar ${thisOne}` : `Apareço ${isVideo(photo) ? "neste vídeo" : "nesta foto"} e quero que tire`}
           </button>
         )}
       </div>

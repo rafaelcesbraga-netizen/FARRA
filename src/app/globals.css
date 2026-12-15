@@ -153,3 +153,17 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* vídeo dentro do visualizador do álbum */
+.farra-video {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.farra-video video {
+  max-height: 100%;
+  max-width: 100%;
+  background: #000;
+}
