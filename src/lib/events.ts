@@ -42,7 +42,7 @@ export const ACTIVITY_STATUS_LABEL: Record<string, string> = {
   valid: "Valendo",
   pending: "Aguardando confirmação",
   confirmed: "Confirmado",
-  rejected: "Recusado",
+  rejected: "Negado",
   disputed: "Contestado",
   cancelled: "Desfeito",
 };

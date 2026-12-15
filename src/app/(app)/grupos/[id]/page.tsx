@@ -1,3 +1,4 @@
+import { FixedConfirmationRule } from "@/components/app/FixedConfirmationRule";
 import { GroupAvatar } from "@/components/groups/GroupAvatar";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -197,11 +198,19 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </ul>
       </Section>
 
-      {group.rules_text ? (
-        <Section title="Regras do grupo">
-          <p className="whitespace-pre-line rounded-[var(--radius-card)] bg-card p-4 text-[15px] leading-relaxed">{group.rules_text}</p>
-        </Section>
-      ) : null}
+      <Section title="Regras do grupo">
+        <FixedConfirmationRule />
+        {group.rules_text ? (
+          <p className="mt-2 whitespace-pre-line rounded-[var(--radius-card)] bg-card p-4 text-[15px] leading-relaxed">{group.rules_text}</p>
+        ) : admin && !group.archived_at ? (
+          <p className="mt-2 text-sm text-muted">
+            Quer combinar mais alguma regra?{" "}
+            <Link href={`/grupos/${id}/editar`} className="font-semibold text-pink">
+              Adicionar regras do grupo
+            </Link>
+          </p>
+        ) : null}
+      </Section>
 
       <Section title="Pontuação">
         <p className="text-sm text-muted">
@@ -226,7 +235,10 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
               );
             })}
         </ul>
-        <p className="mt-2 text-xs text-muted">Drinks, shots e passar mal ficam só pra você e não valem pontos.</p>
+        <p className="mt-2 text-xs text-muted">Bebida e shot só aparecem para maiores de 18. &ldquo;Passar mal&rdquo; fica só pra você e não vale pontos.</p>
+        <p className="mt-1 text-xs text-muted">
+          Farras com mais de 1h30 ganham 2 desafios surpresa (20 min cada) e ponto em dobro (10 min) em momentos aleatórios.
+        </p>
       </Section>
 
       {myRole ? (

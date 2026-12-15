@@ -113,7 +113,27 @@ export type Activity = {
   client_id: string;
   status: "valid" | "pending" | "confirmed" | "rejected" | "disputed" | "cancelled";
   is_private: boolean;
+  bonus_multiplier?: number;
+  surprise_id?: string | null;
   created_at: string;
+};
+
+/** Desafio surpresa ou ponto em dobro de uma farra. */
+export type Surprise = {
+  id: string;
+  event_id: string;
+  kind: "challenge" | "double";
+  origin: "random" | "quiet";
+  challenge_key: string | null;
+  title: string;
+  rule_id: string | null;
+  everyone: boolean;
+  duration_s: number;
+  started_at: string | null;
+  deadline: string | null;
+  remaining_s: number | null;
+  status: "active" | "paused" | "won" | "expired";
+  winner_id: string | null;
 };
 
 export type MiniProfile = { id: string; username: string; first_name: string; last_name: string; avatar_path: string | null };

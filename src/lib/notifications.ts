@@ -11,6 +11,16 @@ export function notificationText(n: Pick<Notification, "type" | "payload">): str
       return "Um amigo pediu sua confirmação";
     case "confirmation.confirmed":
       return "Confirmaram seu registro. Pontos adicionados!";
+    case "confirmation.rejected_once":
+      return "Um amigo negou seu registro. Se mais alguém negar, ele não vale";
+    case "surprise.started": {
+      const pts = typeof p.points === "number" ? ` (+${p.points}${p.everyone ? " para todos" : ""})` : "";
+      return s("title") ? `Desafio surpresa! ${s("title")}${pts}. Vale por ${p.minutes ?? 20} min` : "Desafio surpresa no ar!";
+    }
+    case "double.started":
+      return s("title") ? `Ponto em dobro! ${s("title")} vale o dobro por ${p.minutes ?? 10} min` : "Ponto em dobro no ar!";
+    case "surprise.won":
+      return s("winner_name") ? `${s("winner_name")} completou o desafio: ${s("title")}` : "Alguém completou o desafio surpresa";
     case "confirmation.rejected":
       return "Seu registro não foi confirmado";
     case "confirmation.disputed":

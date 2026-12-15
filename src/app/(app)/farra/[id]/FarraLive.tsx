@@ -8,9 +8,10 @@ import { ACTIVITY_STATUS_LABEL, clockLabel, durationLabel, eventTypeLabel, fmtPo
 import { endTimeError } from "@/lib/validation";
 import { enqueue, flushQueue, isNetworkError, readQueue } from "@/lib/offlineQueue";
 import { createClient } from "@/lib/supabase/client";
-import type { Activity, EventRule, FarraEvent, MiniProfile, RankingRow } from "@/lib/types";
+import { isChallengeRule, liveSurprise } from "@/lib/surprises";
+import type { Activity, EventRule, FarraEvent, MiniProfile, RankingRow, Surprise } from "@/lib/types";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { ChevronLeft, Clock, CloudOff, Crown, HeartHandshake, Lock, Plus, Undo2, Users } from "lucide-react";
+import { ChevronLeft, Clock, CloudOff, Crown, HeartHandshake, Lock, Plus, Trophy, Undo2, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { ConfirmList } from "./ConfirmList";
 import { CustomActivity } from "./CustomActivity";
 import { Gallery } from "./Gallery";
 import { HelpSheet } from "./HelpSheet";
+import { SurpriseCard } from "./SurpriseCard";
 
 const PODIUM = ["#FFD700", "#C0C0C0", "#CD7F32"];
 type Toast = { text: string; tone: "plus" | "minus" | "neutral" | "error"; undoId?: string };
@@ -46,6 +48,9 @@ export function FarraLive(props: {
   const [participants, setParticipants] = useState(props.initialParticipants);
   const [activities, setActivities] = useState(props.initialActivities);
   const [ranking, setRanking] = useState(props.initialRanking);
+  const [surprises, setSurprises] = useState<Surprise[]>([]);
+  const [voted, setVoted] = useState<Set<string>>(() => new Set());
+  const [claiming, setClaiming] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [confirm, confirmUi] = useConfirm();
   const [pendingOffline, setPendingOffline] = useState(0);
@@ -74,12 +79,14 @@ export function FarraLive(props: {
 
   // ---------- recarregar dados (tempo real) ----------
   const refresh = useCallback(async () => {
-    const [ev, rk, acts, parts, rl] = await Promise.all([
+    const [ev, rk, acts, parts, rl, sp, vt] = await Promise.all([
       supabase.from("events").select("*").eq("id", event.id).single<FarraEvent>(),
       supabase.rpc("event_ranking", { p_event_id: event.id }),
       supabase.from("activities").select("*").eq("event_id", event.id).order("created_at", { ascending: false }).limit(200),
       supabase.from("event_participants").select("profile:profiles(id, username, first_name, last_name, avatar_path)").eq("event_id", event.id),
       supabase.from("event_rules").select("*").eq("event_id", event.id).order("sort_order"),
+      supabase.from("event_surprises").select("*").eq("event_id", event.id).order("started_at", { ascending: false }),
+      supabase.from("activity_confirmations").select("activity_id, activity:activities!inner(event_id)").eq("confirmer_id", me).eq("activity.event_id", event.id),
     ]);
     if (ev.data) setEvent(ev.data);
     if (rk.data) setRanking(rk.data as RankingRow[]);
@@ -89,7 +96,9 @@ export function FarraLive(props: {
         (parts.data as unknown as { profile: MiniProfile | null }[]).map((p) => p.profile).filter((p): p is MiniProfile => Boolean(p)),
       );
     if (rl.data) setRules(rl.data as EventRule[]);
-  }, [supabase, event.id]);
+    if (sp.data) setSurprises(sp.data as Surprise[]);
+    if (vt.data) setVoted(new Set((vt.data as { activity_id: string }[]).map((v) => v.activity_id)));
+  }, [supabase, event.id, me]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -104,6 +113,7 @@ export function FarraLive(props: {
       .on("postgres_changes", { event: "*", schema: "public", table: "score_transactions", filter }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "event_participants", filter }, soon)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "events", filter: `id=eq.${event.id}` }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "event_surprises", filter }, soon)
       .subscribe();
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
@@ -115,6 +125,25 @@ export function FarraLive(props: {
       supabase.removeChannel(channel);
     };
   }, [supabase, event.id, refresh]);
+
+  // desafios surpresa e ponto em dobro: o banco sorteia e liga; o app dá o empurrão enquanto está aberto
+  const eventActive = event.status === "active";
+  useEffect(() => {
+    if (!eventActive) return;
+    let stop = false;
+    const run = async () => {
+      if (document.visibilityState !== "visible") return;
+      await supabase.rpc("run_surprises", { p_event_id: event.id });
+      if (!stop) refresh();
+    };
+    const first = setTimeout(run, 0);
+    const t = setInterval(run, 30000);
+    return () => {
+      stop = true;
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [supabase, event.id, eventActive, refresh]);
 
   // encerra sozinha no horário marcado
   useEffect(() => {
@@ -203,13 +232,23 @@ export function FarraLive(props: {
     showToast({
       text:
         act.status === "pending"
-          ? `${rule.label}: aguardando um amigo confirmar`
+          ? `${rule.label}${Number(act.bonus_multiplier ?? 1) > 1 ? " em dobro" : ""}: aguardando um amigo confirmar`
           : points
             ? `${rule.label} ${fmtPoints(points, true)}`
             : `${rule.label} registrado`,
       tone: act.status === "pending" || !points ? "neutral" : points > 0 ? "plus" : "minus",
       undoId: act.id,
     });
+    refresh();
+  }
+
+  async function claim(s: Surprise) {
+    buzz();
+    setClaiming(true);
+    const { error } = await supabase.rpc("claim_surprise", { p_surprise_id: s.id, p_client_id: crypto.randomUUID() });
+    setClaiming(false);
+    if (error) return showToast({ text: friendlyError(error), tone: "error" });
+    showToast({ text: "Boa! O tempo pausou até um amigo confirmar", tone: "neutral" });
     refresh();
   }
 
@@ -236,10 +275,17 @@ export function FarraLive(props: {
     router.refresh();
   }
 
-  const publicRules = rules.filter((r) => !r.is_private);
-  const privateRules = rules.filter((r) => r.is_private && (!r.adults_only || props.isAdult));
+  const publicRules = rules.filter((r) => !r.is_private && !isChallengeRule(r.activity_key) && (!r.adults_only || props.isAdult));
+  const privateRules = rules.filter((r) => r.is_private && r.activity_key !== "passar_mal" && (!r.adults_only || props.isAdult));
   const myActivities = activities.filter((a) => a.user_id === me);
-  const toConfirm = activities.filter((a) => a.status === "pending" && a.user_id !== me);
+  const toConfirm = activities.filter((a) => a.status === "pending" && a.user_id !== me && !voted.has(a.id));
+  const live = active ? liveSurprise(surprises, now) : null;
+  const doubledRuleId = live?.kind === "double" ? live.rule_id : null;
+  const lastWon = surprises.find((x) => x.status === "won" && x.winner_id);
+  const activityPoints = (a: Activity) => {
+    const r = ruleById.get(a.rule_id);
+    return r ? Number(r.base_points) * Number(event.score_multiplier) * Number(a.bonus_multiplier ?? 1) : 0;
+  };
   const feed = activities.filter((a) => !a.is_private && a.status !== "cancelled").slice(0, 30);
 
   return (
@@ -344,23 +390,55 @@ export function FarraLive(props: {
         </div>
       ) : null}
 
+      {live && isParticipant ? (
+        <SurpriseCard
+          key={live.id}
+          surprise={live}
+          rule={live.rule_id ? ruleById.get(live.rule_id) : undefined}
+          multiplier={Number(event.score_multiplier)}
+          iClaimed={activities.some((a) => a.surprise_id === live.id && a.user_id === me && a.status === "pending")}
+          busy={claiming}
+          onClaim={() => claim(live)}
+          onLog={log}
+        />
+      ) : null}
+      {!live && active && lastWon ? (
+        <p className="mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-card px-4 py-3 text-sm">
+          <Trophy className="size-4 shrink-0 text-gold" />
+          <span className="min-w-0">
+            <span className="font-semibold">{personById.get(lastWon.winner_id!)?.first_name || "Alguém"}</span> completou o desafio: {lastWon.title}
+          </span>
+        </p>
+      ) : null}
+
       {/* ---------- botões de registro ---------- */}
       {active && isParticipant ? (
         <>
           <section className="mt-4 grid grid-cols-2 gap-2.5 px-4">
             {publicRules.map((r) => {
-              const pts = Number(r.base_points) * Number(event.score_multiplier);
+              const doubled = r.id === doubledRuleId;
+              const pts = Number(r.base_points) * Number(event.score_multiplier) * (doubled ? 2 : 1);
               return (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => log(r)}
-                  className="flex min-h-24 flex-col justify-between rounded-[var(--radius-card)] border border-white/5 bg-card p-4 text-left transition active:scale-95 active:bg-pink/10"
+                  className={`flex min-h-24 flex-col justify-between rounded-[var(--radius-card)] border p-4 text-left transition active:scale-95 active:bg-pink/10 ${
+                    doubled ? "border-pink bg-pink/15 ring-2 ring-pink/40" : "border-white/5 bg-card"
+                  }`}
                 >
-                  <span className="text-[15px] font-semibold leading-tight">{r.label}</span>
+                  <span className="flex items-start justify-between gap-2 text-[15px] font-semibold leading-tight">
+                    {r.label}
+                    {doubled ? (
+                      <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-pink px-1.5 py-0.5 text-[11px] font-bold text-white">
+                        <Zap className="size-3" />
+                        2x
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="mt-2 flex items-center justify-between text-sm">
                     <span className={`font-bold tabular-nums ${pts > 0 ? "text-plus" : pts < 0 ? "text-minus" : "text-muted"}`}>{pts ? fmtPoints(pts, true) : "0"}</span>
-                    {r.requires_confirmation ? <span className="text-[11px] text-muted">com confirmação</span> : null}
+                    {r.requires_confirmation || doubled ? <span className="text-[11px] text-muted">com confirmação</span> : null}
                   </span>
                 </button>
               );
@@ -374,31 +452,32 @@ export function FarraLive(props: {
             </button>
           </section>
 
-          {privateRules.length ? (
-            <section className="mx-4 mt-5 rounded-[var(--radius-card)] bg-bg-2 p-4">
-              <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-                <Lock className="size-4 text-muted" /> Só pra você
-              </h2>
-              <p className="mb-3 text-xs text-muted">Não vale ponto e ninguém mais vê. Beba com moderação e água entre um e outro.</p>
-              <div className="flex flex-wrap gap-2">
-                {privateRules.map((r) =>
-                  r.activity_key === "passar_mal" ? null : (
+          <section className="mx-4 mt-5 rounded-[var(--radius-card)] bg-bg-2 p-4">
+            {privateRules.length ? (
+              <>
+                <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+                  <Lock className="size-4 text-muted" /> Só pra você
+                </h2>
+                <p className="mb-3 text-xs text-muted">Ninguém mais vê.</p>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {privateRules.map((r) => (
                     <button key={r.id} type="button" onClick={() => log(r)} className="rounded-full border border-line px-4 py-2.5 text-sm transition active:scale-95">
                       {r.label}
                       <span className="ml-1.5 text-muted">{myActivities.filter((a) => a.rule_id === r.id && a.status !== "cancelled").length || ""}</span>
                     </button>
-                  ),
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setHelpOpen(true)}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-pink/30 px-4 py-3 text-sm text-pink"
-              >
-                <HeartHandshake className="size-4" /> Não estou bem, chamar um amigo
-              </button>
-            </section>
-          ) : null}
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {props.isAdult ? <p className="mb-3 text-xs text-muted">Bebeu? Água entre uma e outra. Ninguém ganha a noite passando mal.</p> : null}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-pink/30 px-4 py-3 text-sm text-pink"
+            >
+              <HeartHandshake className="size-4" /> Não estou bem, chamar um amigo
+            </button>
+          </section>
         </>
       ) : null}
 
@@ -406,8 +485,10 @@ export function FarraLive(props: {
         <ConfirmList
           items={toConfirm}
           ruleById={ruleById}
+          surpriseById={new Map(surprises.map((x) => [x.id, x]))}
           personById={personById}
-          onDone={(msg, ok) => {
+          onDone={(msg, ok, id) => {
+            if (id) setVoted((v) => new Set(v).add(id));
             showToast({ text: msg, tone: ok ? "plus" : "error" });
             refresh();
           }}
@@ -458,13 +539,16 @@ export function FarraLive(props: {
           <ul className="flex flex-col divide-y divide-line rounded-[var(--radius-card)] bg-card">
             {myActivities.slice(0, 40).map((a) => {
               const r = ruleById.get(a.rule_id);
-              const pts = r ? Number(r.base_points) * Number(event.score_multiplier) : 0;
+              const pts = activityPoints(a);
               const undoable = active && !["cancelled", "rejected"].includes(a.status);
               return (
                 <li key={a.id} className={`flex items-center gap-3 px-4 py-3 ${a.status === "cancelled" || a.status === "rejected" ? "opacity-45" : ""}`}>
                   <time className="w-11 text-xs tabular-nums text-muted">{new Date(a.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</time>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{r?.label ?? "Atividade"}</span>
+                    <span className="block truncate text-sm font-medium">
+                      {r?.label ?? "Atividade"}
+                      {Number(a.bonus_multiplier ?? 1) > 1 ? <span className="ml-1 text-pink">2x</span> : null}
+                    </span>
                     {a.status !== "valid" ? <span className="block text-xs text-muted">{ACTIVITY_STATUS_LABEL[a.status]}</span> : null}
                   </span>
                   {pts ? <span className={`text-sm font-semibold tabular-nums ${pts > 0 ? "text-plus" : "text-minus"}`}>{fmtPoints(pts, true)}</span> : null}
