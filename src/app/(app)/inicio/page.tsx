@@ -2,6 +2,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
 import { ButtonLink } from "@/components/ui/Button";
+import { publicImageUrl } from "@/lib/images";
 import { displayName, getHomeStats, getMe, getMyGroupsCount, getUnreadCount } from "@/lib/data";
 import { Bell, Camera, Flame, Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
@@ -18,6 +19,7 @@ export default async function Home() {
   const { supabase } = await getMe();
   await supabase.rpc("close_expired_events");
   const [{ profile }, stats, unread, groupsCount] = await Promise.all([getMe(), getHomeStats(), getUnreadCount(), getMyGroupsCount()]);
+  const cover = publicImageUrl("avatars", profile.cover_path);
   const name = displayName(profile);
 
   return (
@@ -45,9 +47,17 @@ export default async function Home() {
           <h1 className="text-3xl font-bold">{profile.first_name || profile.username}</h1>
         </section>
 
-        <section className="relative overflow-hidden rounded-[var(--radius-card)] border border-white/5 bg-card p-5">
-          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-pink/10 blur-3xl" />
-          <p className="text-sm text-muted">Sua pontuação</p>
+        <section className="relative isolate overflow-hidden rounded-[var(--radius-card)] border border-white/5 bg-card p-5">
+          {/* fundo = a mesma capa do perfil (ou o degradê do perfil, se não tiver capa) */}
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+          ) : (
+            <div className="absolute inset-0 -z-10" style={{ background: `linear-gradient(135deg, ${profile.accent_color}55, #121212 70%)` }} />
+          )}
+          {/* escurece por cima da foto para os números continuarem legíveis */}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/45 via-black/55 to-black/75" />
+          <p className="text-sm text-white/75">Sua pontuação</p>
           <p className="mt-1 text-5xl font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
             {stats ? fmtPoints(Number(stats.total_points)) : "—"}
           </p>
@@ -62,7 +72,7 @@ export default async function Home() {
 
         <ButtonLink href={stats?.active_event_id ? `/farra/${stats.active_event_id}` : "/nova-farra"} className="h-16 text-lg tracking-wide">
           <Sparkles className="size-5" />
-          {stats?.active_event_id ? "VOLTAR PARA A FARRA" : "COMEÇAR A NOITE"}
+          {stats?.active_event_id ? "VOLTAR PARA A FARRA" : "COMEÇAR FARRA"}
         </ButtonLink>
 
         {!profile.avatar_path ? (
@@ -92,12 +102,12 @@ export default async function Home() {
 
 function Stat({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-bg-2/70 px-1 py-2.5">
+    <div className="rounded-2xl bg-black/45 px-1 py-2.5 backdrop-blur-md">
       <dd className="flex items-center justify-center gap-1 text-lg font-bold tabular-nums">
         {icon}
         {value}
       </dd>
-      <dt className="text-[11px] text-muted">{label}</dt>
+      <dt className="text-[11px] text-white/70">{label}</dt>
     </div>
   );
 }

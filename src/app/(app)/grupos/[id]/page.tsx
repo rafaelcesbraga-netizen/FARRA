@@ -156,7 +156,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
           <EmptyState
             icon={<PartyPopper />}
             title="Nenhuma farra registrada"
-            action={!group.archived_at ? <ButtonLink href={`/nova-farra?grupo=${id}&nova=1`}>Começar a noite</ButtonLink> : undefined}
+            action={!group.archived_at ? <ButtonLink href={`/nova-farra?grupo=${id}&nova=1`}>Começar farra</ButtonLink> : undefined}
           >
             A primeira história do grupo começa aqui.
           </EmptyState>

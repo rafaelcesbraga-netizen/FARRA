@@ -194,7 +194,7 @@ export function NewEventForm({ groups, me, initialGroup }: { groups: GroupOption
       <TextArea label="Descrição (opcional)" name="description" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
 
       <Button type="submit" loading={loading} className="h-16 text-lg">
-        <Sparkles className="size-5" /> COMEÇAR A NOITE
+        <Sparkles className="size-5" /> COMEÇAR FARRA
       </Button>
     </form>
   );

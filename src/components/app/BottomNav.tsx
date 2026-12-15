@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const items = [
   { href: "/inicio", label: "Início", Icon: House },
   { href: "/grupos", label: "Grupos", Icon: Users },
-  { href: "/nova-farra", label: "Começar a noite", Icon: Plus, center: true },
+  { href: "/nova-farra", label: "Começar farra", Icon: Plus, center: true },
   { href: "/ranking", label: "Ranking", Icon: Trophy },
   { href: "/perfil", label: "Perfil", Icon: User },
 ];

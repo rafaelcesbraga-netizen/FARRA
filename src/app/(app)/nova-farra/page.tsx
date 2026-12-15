@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { NewEventForm, type GroupOption } from "./NewEventForm";
 
-export const metadata: Metadata = { title: "Começar a noite" };
+export const metadata: Metadata = { title: "Começar farra" };
 
 type Row = { group: { id: string; name: string; archived_at: string | null; group_members: { user_id: string; profile: MiniProfile | null }[] } | null };
 
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
 
   return (
     <>
-      <PageHeader title="Começar a noite" />
+      <PageHeader title="Começar farra" />
       {groups.length ? (
         <NewEventForm groups={groups} me={userId} initialGroup={groups.some((g) => g.id === grupo) ? grupo! : groups[0].id} />
       ) : (
