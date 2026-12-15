@@ -49,6 +49,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function notificationHref(n: Pick<Notification, "type" | "payload">): string | null {
   const p = n.payload ?? {};
   if (n.type === "invite.received" && typeof p.code === "string") return `/convite/${p.code}`;
+  if (n.type === "help.requested" && typeof p.share_id === "string") return `/localizacao/${p.share_id}`;
   if (typeof p.event_id === "string") return `/farra/${p.event_id}`;
   if (typeof p.group_id === "string") return `/grupos/${p.group_id}`;
   return null;

@@ -67,6 +67,7 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > Horário de término da farra (encerra sozinha): rode `supabase/atualizar_horario_fim.sql` (pode repetir).
 > Novas atividades (Dar PT, Final feliz, Fechar a festa, Perder celular/chave/carteira): rode `supabase/atualizar_atividades.sql` (pode repetir).
 > Beijar alguém +30: rode `supabase/atualizar_pontos_beijo.sql` (pode repetir).
+> Localização ao vivo no pedido de ajuda: rode `supabase/atualizar_localizacao.sql` (pode repetir).
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.

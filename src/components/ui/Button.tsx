@@ -38,6 +38,15 @@ export function ButtonLink({
   href: string;
   children: ReactNode;
 }) {
+  // links externos (Maps) e de telefone não passam pelo roteador do app
+  if (/^(https?:|tel:)/.test(href)) {
+    const external = href.startsWith("http");
+    return (
+      <a href={href} className={`${base} ${variants[variant]} ${className}`} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+        {children}
+      </a>
+    );
+  }
   return (
     <Link href={href} className={`${base} ${variants[variant]} ${className}`}>
       {children}
