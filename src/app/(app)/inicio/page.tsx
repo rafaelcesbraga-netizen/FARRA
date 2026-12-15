@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PushSettings } from "@/components/app/PushSettings";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
 import { ButtonLink } from "@/components/ui/Button";
@@ -74,6 +75,8 @@ export default async function Home() {
           <Sparkles className="size-5" />
           {stats?.active_event_id ? "VOLTAR PARA A FARRA" : "COMEÇAR FARRA"}
         </ButtonLink>
+
+        <PushSettings userId={profile.id} compact />
 
         {!profile.avatar_path ? (
           <Link href="/perfil/editar" className="flex items-center gap-4 rounded-[var(--radius-card)] border border-pink/20 bg-pink/5 p-4">

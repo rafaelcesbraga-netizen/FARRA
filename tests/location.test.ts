@@ -22,3 +22,20 @@ describe("localização", () => {
     expect(mapsUrl(se)).toBe("https://www.google.com/maps/search/?api=1&query=-23.550300,-46.633900");
   });
 });
+
+import { pushSupport, urlBase64ToUint8Array } from "../src/lib/push";
+
+describe("notificações no celular", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  it("iPhone precisa estar instalado na Tela de Início", () => {
+    expect(pushSupport({ ua: iphone, standalone: false, hasPush: false, hasSW: true })).toBe("ios-needs-install");
+    expect(pushSupport({ ua: iphone, standalone: true, hasPush: true, hasSW: true })).toBe("ok");
+  });
+  it("Android/computador funcionam direto", () => {
+    expect(pushSupport({ ua: "Mozilla/5.0 (Linux; Android 15)", standalone: false, hasPush: true, hasSW: true })).toBe("ok");
+    expect(pushSupport({ ua: "Mozilla/5.0 (Linux; Android 15)", standalone: false, hasPush: false, hasSW: true })).toBe("unsupported");
+  });
+  it("converte a chave", () => {
+    expect(Array.from(urlBase64ToUint8Array("AQID"))).toEqual([1, 2, 3]);
+  });
+});

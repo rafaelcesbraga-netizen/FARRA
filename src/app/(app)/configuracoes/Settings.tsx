@@ -1,5 +1,6 @@
 "use client";
 
+import { PushSettings } from "@/components/app/PushSettings";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { usernameHint, useUsernameCheck } from "@/components/auth/useUsernameCheck";
 import { Button } from "@/components/ui/Button";
@@ -39,6 +40,7 @@ export function Settings({ userId, email, username, prefs, privacy }: { userId: 
         <PasswordForm />
       </Section>
       <Section title="Notificações">
+        <PushSettings userId={userId} />
         <PrefToggles table="user_preferences" userId={userId} initial={prefs} items={NOTIFY} />
         <p className="text-xs text-muted">As notificações nunca mostram detalhes íntimos na tela de bloqueio.</p>
       </Section>

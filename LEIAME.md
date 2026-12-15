@@ -69,6 +69,10 @@ Para conferir, abra o **Prompt de Comando** e digite `node -v`. Tem que aparecer
 > Beijar alguém +30: rode `supabase/atualizar_pontos_beijo.sql` (pode repetir).
 > Localização ao vivo no pedido de ajuda: rode `supabase/atualizar_localizacao.sql` (pode repetir).
 > Vídeos curtos no álbum (até 15 s / 30 MB): rode `supabase/atualizar_videos.sql` (pode repetir).
+> Notificações no celular: rode `supabase/atualizar_push.sql` e copie a senha que aparece no fim.
+> Na Vercel (Settings → Environment Variables) crie `PUSH_SECRET` (essa senha) e `VAPID_PRIVATE_KEY`
+> (a chave privada que o Claude passou; a pública está em `src/lib/push.ts`) e faça um Redeploy.
+> No iPhone, as notificações só funcionam com o FARRA adicionado à Tela de Início.
 
 ### 4. Ligue o app ao Supabase
 1. No Supabase, clique em **Connect** (no topo) ou vá em **Project Settings > API Keys**.
