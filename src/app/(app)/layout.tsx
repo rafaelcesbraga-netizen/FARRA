@@ -1,4 +1,5 @@
 import { BottomNav } from "@/components/app/BottomNav";
+import { ReduceMotion } from "@/components/app/ReduceMotion";
 import { SetupMissing } from "@/components/SetupMissing";
 import { getMe, getPrefs } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -13,11 +14,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div
       className="min-h-dvh"
-      data-reduce-motion={prefs.reduceMotion ? "" : undefined}
       style={{ background: bg.css, backgroundAttachment: "fixed", ["--accent" as string]: profile.accent_color }}
     >
       <div className="mx-auto min-h-dvh max-w-md pb-28 safe-top">{children}</div>
       <BottomNav />
+      <ReduceMotion on={prefs.reduceMotion} />
     </div>
   );
 }

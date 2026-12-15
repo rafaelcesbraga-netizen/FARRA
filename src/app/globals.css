@@ -110,8 +110,10 @@ body {
 .animate-sheet {
   animation: farra-sheet 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
+/* "backwards" e não "both": depois de terminar a animação não pode sobrar contexto de
+   empilhamento, senão o menu de baixo cobre os painéis (botões param de responder) */
 .animate-page {
-  animation: farra-page 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: farra-page 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .animate-rise {
   animation: farra-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
